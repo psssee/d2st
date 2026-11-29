@@ -87,6 +87,16 @@ def _log_fusion_state(model):
                     for name, value in diagnostics.items()
                 ),
             )
+    if hasattr(fusion_module, "get_episode_label_prop_diagnostics"):
+        diagnostics = fusion_module.get_episode_label_prop_diagnostics()
+        if diagnostics:
+            logger.info(
+                "Episode label propagation: %s",
+                ", ".join(
+                    "{}={:.6f}".format(name, value)
+                    for name, value in diagnostics.items()
+                ),
+            )
 
 
 def train_epoch(train_loader, model, optimizer, train_meter, cur_epoch, cfg, val_meter, val_loader):
@@ -359,6 +369,8 @@ def train_few_shot(cfg):
         'proto_calib_alpha',
         'multi_velocity_matcher',
         'multi_velocity_alpha',
+        'episode_label_propagator',
+        'episode_label_prop_alpha',
     )
     for name, param in model.named_parameters():
         if not any(marker in name for marker in trainable_markers):

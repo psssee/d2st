@@ -14,6 +14,7 @@ from collections import OrderedDict
 import torchvision
 
 from utils.registry import Registry
+from models.base.episode_label_propagation import D2STEpisodeLabelPropagator
 
 HEAD_REGISTRY = Registry("Head")
 
@@ -1164,6 +1165,20 @@ class ViT_CLIP(nn.Module):
             self.register_buffer(
                 "spatial_pattern_logit_delta", torch.tensor(0.0), persistent=False
             )
+        self.episode_label_prop_enable = (
+            hasattr(cfg, "EPISODE_LABEL_PROP")
+            and getattr(cfg.EPISODE_LABEL_PROP, "ENABLE", False)
+        )
+        if self.episode_label_prop_enable:
+            self.episode_label_propagator = D2STEpisodeLabelPropagator(
+                temperature=float(getattr(cfg.EPISODE_LABEL_PROP, "TEMPERATURE", 0.2)),
+                propagation=float(getattr(cfg.EPISODE_LABEL_PROP, "PROPAGATION", 0.5)),
+                iterations=int(getattr(cfg.EPISODE_LABEL_PROP, "ITERATIONS", 5)),
+                neighbors=int(getattr(cfg.EPISODE_LABEL_PROP, "NEIGHBORS", 5)),
+            )
+            self.episode_label_prop_alpha = nn.Parameter(
+                torch.tensor(float(getattr(cfg.EPISODE_LABEL_PROP, "ALPHA_INIT", -4.0)))
+            )
         self.init_weights()
 
     def get_fusion_weights(self):
@@ -1185,6 +1200,10 @@ class ViT_CLIP(nn.Module):
         if self.spatial_pattern_enable:
             weights["spatial_pattern"] = torch.sigmoid(
                 self.spatial_pattern_alpha
+            ).detach().item()
+        if self.episode_label_prop_enable:
+            weights["episode_label_prop"] = torch.sigmoid(
+                self.episode_label_prop_alpha
             ).detach().item()
         return weights
 
@@ -1208,6 +1227,11 @@ class ViT_CLIP(nn.Module):
         diagnostics = self.spatial_pattern_matcher.get_diagnostics()
         diagnostics["logit_delta"] = self.spatial_pattern_logit_delta.detach().item()
         return diagnostics
+
+    def get_episode_label_prop_diagnostics(self):
+        if not self.episode_label_prop_enable:
+            return {}
+        return self.episode_label_propagator.get_diagnostics()
 
     def init_weights(self):
         logger.info(f'load model from: {self.pretrained}')
@@ -1445,6 +1469,17 @@ class ViT_CLIP(nn.Module):
             spatial_pattern_weight = torch.sigmoid(self.spatial_pattern_alpha)
             logits = logits + spatial_pattern_weight * (
                 spatial_pattern_logits - base_logits.detach()
+            )
+
+        if self.episode_label_prop_enable:
+            propagated_logits = self.episode_label_propagator(
+                support_features_raw,
+                query_features_raw,
+                support_labels,
+                logits,
+            )
+            logits = logits + torch.sigmoid(self.episode_label_prop_alpha) * (
+                propagated_logits - F.log_softmax(logits, dim=-1)
             )
 
         return_dict = {'logits': logits, 'class_logits': class_logits}

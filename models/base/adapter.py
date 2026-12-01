@@ -827,7 +827,9 @@ class D2STMultiVelocityMatcher(nn.Module):
     """
 
     def __init__(self, dim, num_frames, velocities=(1, 2), hidden_ratio=0.25,
-                 dropout=0.1, distance_scale=None, otam_lambda=0.5):
+                 dropout=0.1, distance_scale=None, otam_lambda=0.5,
+                 adaptive_weight_enable=False, adaptive_hidden_dim=16,
+                 adaptive_weight_strength=0.5):
         super().__init__()
         self.num_frames = int(num_frames)
         self.velocities = tuple(
@@ -854,6 +856,22 @@ class D2STMultiVelocityMatcher(nn.Module):
         nn.init.constant_(self.motion_projection[-1].bias, 0.0)
         self.velocity_logits = nn.Parameter(
             torch.zeros(len(self.velocities), dtype=torch.float32)
+        )
+        self.adaptive_weight_enable = bool(adaptive_weight_enable)
+        self.adaptive_weight_strength = float(adaptive_weight_strength)
+        if self.adaptive_weight_enable:
+            gate_hidden_dim = max(int(adaptive_hidden_dim), 1)
+            self.velocity_weight_gate = nn.Sequential(
+                nn.Linear(3 * len(self.velocities), gate_hidden_dim),
+                nn.GELU(),
+                nn.Linear(gate_hidden_dim, len(self.velocities)),
+            )
+            nn.init.constant_(self.velocity_weight_gate[-1].weight, 0.0)
+            nn.init.constant_(self.velocity_weight_gate[-1].bias, 0.0)
+        self.register_buffer(
+            "last_velocity_weights",
+            torch.full((len(self.velocities),), 1.0 / len(self.velocities)),
+            persistent=False,
         )
         self.register_buffer("last_motion_delta", torch.tensor(0.0), persistent=False)
 
@@ -886,6 +904,40 @@ class D2STMultiVelocityMatcher(nn.Module):
         ]
         return torch.stack(prototypes, dim=0)
 
+    @staticmethod
+    def _motion_energy(features, velocity):
+        differences = features[:, velocity:] - features[:, :-velocity]
+        return differences.square().sum(dim=-1).add(1e-12).sqrt().mean(dim=1)
+
+    def _get_velocity_weights(self, support_features, query_features):
+        base_logits = self.velocity_logits.to(dtype=query_features.dtype)
+        if not self.adaptive_weight_enable:
+            return F.softmax(base_logits, dim=0).expand(query_features.shape[0], -1)
+
+        query_energy = torch.stack(
+            [self._motion_energy(query_features, velocity) for velocity in self.velocities],
+            dim=-1,
+        )
+        support_energy = torch.stack(
+            [
+                self._motion_energy(support_features, velocity).mean()
+                for velocity in self.velocities
+            ]
+        ).unsqueeze(0).expand_as(query_energy)
+        query_log_energy = torch.log1p(query_energy)
+        support_log_energy = torch.log1p(support_energy)
+        descriptors = torch.cat(
+            [
+                query_log_energy,
+                support_log_energy,
+                query_log_energy - support_log_energy,
+            ],
+            dim=-1,
+        )
+        correction = self.velocity_weight_gate(descriptors)
+        correction = self.adaptive_weight_strength * torch.tanh(correction)
+        return F.softmax(base_logits.unsqueeze(0) + correction, dim=-1)
+
     def forward(self, support_features, query_features, support_labels):
         if support_features.ndim != 3 or query_features.ndim != 3:
             raise ValueError(
@@ -900,8 +952,8 @@ class D2STMultiVelocityMatcher(nn.Module):
 
         support_labels = support_labels.to(device=support_features.device)
         support_prototypes = self._class_prototypes(support_features, support_labels)
-        velocity_weights = F.softmax(self.velocity_logits, dim=0).to(
-            dtype=query_features.dtype
+        velocity_weights = self._get_velocity_weights(
+            support_features, query_features
         )
         velocity_distances = []
         motion_delta = []
@@ -915,16 +967,17 @@ class D2STMultiVelocityMatcher(nn.Module):
             motion_delta.append(query_motion.abs().mean())
 
         self.last_motion_delta.copy_(torch.stack(motion_delta).mean().detach())
-        class_distance = torch.stack(velocity_distances, dim=0)
-        class_distance = (class_distance * velocity_weights[:, None, None]).sum(dim=0)
+        class_distance = torch.stack(velocity_distances, dim=-1)
+        class_distance = (class_distance * velocity_weights[:, None, :]).sum(dim=-1)
+        self.last_velocity_weights.copy_(
+            velocity_weights.detach().mean(dim=0).to(self.last_velocity_weights)
+        )
         return -class_distance * self.distance_scale
 
     def get_diagnostics(self):
         return {
             "motion_delta": self.last_motion_delta.detach().item(),
-            "velocity_weights": [
-                value for value in F.softmax(self.velocity_logits.detach(), dim=0).tolist()
-            ],
+            "velocity_weights": self.last_velocity_weights.detach().tolist(),
         }
 
 
@@ -1130,6 +1183,15 @@ class ViT_CLIP(nn.Module):
                     )
                 ),
                 otam_lambda=float(getattr(cfg.MULTI_VELOCITY, "OTAM_LAMBDA", 0.5)),
+                adaptive_weight_enable=bool(
+                    getattr(cfg.MULTI_VELOCITY, "ADAPTIVE_WEIGHT_ENABLE", False)
+                ),
+                adaptive_hidden_dim=int(
+                    getattr(cfg.MULTI_VELOCITY, "ADAPTIVE_HIDDEN_DIM", 16)
+                ),
+                adaptive_weight_strength=float(
+                    getattr(cfg.MULTI_VELOCITY, "ADAPTIVE_WEIGHT_STRENGTH", 0.5)
+                ),
             )
             self.multi_velocity_alpha = nn.Parameter(
                 torch.tensor(float(getattr(cfg.MULTI_VELOCITY, "ALPHA_INIT", -4.0)))

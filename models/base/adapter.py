@@ -1033,6 +1033,96 @@ class D2STSpatialPatternMatcher(nn.Module):
         return {"logit_delta": self.last_logit_delta.detach().item()}
 
 
+class D2STPatternTokenMatcher(nn.Module):
+    """Match learned video-level patterns without explicit frame alignment."""
+
+    def __init__(
+        self,
+        dim,
+        num_patterns=4,
+        temperature=10.0,
+        distance_scale=16.0,
+        common_info_strength=0.15,
+    ):
+        super().__init__()
+        self.num_patterns = max(int(num_patterns), 1)
+        self.temperature = float(temperature)
+        self.distance_scale = float(distance_scale)
+        self.common_info_strength = min(max(float(common_info_strength), 0.0), 1.0)
+        self.pattern_queries = nn.Parameter(torch.empty(self.num_patterns, dim))
+        nn.init.normal_(self.pattern_queries, std=dim ** -0.5)
+        self.register_buffer(
+            "last_pattern_diversity", torch.tensor(0.0), persistent=False
+        )
+
+    def _extract_patterns(self, video_features):
+        if video_features.ndim != 3:
+            raise ValueError(
+                "Pattern-token matcher expects video features as (B,T,D), "
+                f"got {tuple(video_features.shape)}"
+            )
+        normalized_frames = F.normalize(video_features, dim=-1, eps=1e-6)
+        normalized_queries = F.normalize(self.pattern_queries, dim=-1, eps=1e-6)
+        attention = torch.einsum(
+            "kd,btd->bkt", normalized_queries, normalized_frames
+        ) * self.temperature
+        attention = F.softmax(attention, dim=-1)
+        return torch.einsum("bkt,btd->bkd", attention, video_features)
+
+    def forward(self, support_features, query_features, support_labels):
+        if support_features.ndim != 3 or query_features.ndim != 3:
+            raise ValueError(
+                "Pattern-token matcher expects support/query features as "
+                f"(B,T,D), got {tuple(support_features.shape)} and "
+                f"{tuple(query_features.shape)}"
+            )
+        support_labels = support_labels.to(device=support_features.device)
+        support_patterns = self._extract_patterns(support_features)
+        query_patterns = self._extract_patterns(query_features)
+        unique_labels = torch.unique(support_labels, sorted=True)
+        class_patterns = torch.stack(
+            [support_patterns[support_labels == label].mean(dim=0) for label in unique_labels]
+        )
+
+        common_direction = F.normalize(
+            class_patterns.mean(dim=(0, 1)), dim=-1, eps=1e-6
+        )
+        if self.common_info_strength > 0.0:
+            query_patterns = query_patterns - self.common_info_strength * (
+                torch.einsum("qkd,d->qk", query_patterns, common_direction)
+                .unsqueeze(-1)
+                * common_direction
+            )
+            class_patterns = class_patterns - self.common_info_strength * (
+                torch.einsum("skd,d->sk", class_patterns, common_direction)
+                .unsqueeze(-1)
+                * common_direction
+            )
+        query_patterns = F.normalize(query_patterns, dim=-1, eps=1e-6)
+        class_patterns = F.normalize(class_patterns, dim=-1, eps=1e-6)
+        if self.num_patterns > 1:
+            pattern_similarity = torch.einsum(
+                "qkd,qld->qkl", query_patterns, query_patterns
+            )
+            off_diagonal = ~torch.eye(
+                self.num_patterns, dtype=torch.bool, device=pattern_similarity.device
+            )
+            self.last_pattern_diversity.copy_(
+                (1.0 - pattern_similarity[:, off_diagonal]).mean().detach()
+            )
+        similarity = torch.einsum("qkd,sld->qskl", query_patterns, class_patterns)
+        distance = 1.0 - similarity
+        # Symmetric Chamfer matching makes pattern slots permutation-invariant.
+        token_distance = (
+            distance.min(dim=-1).values.mean(dim=-1)
+            + distance.min(dim=-2).values.mean(dim=-1)
+        ) * 0.5
+        return -token_distance * self.distance_scale
+
+    def get_diagnostics(self):
+        return {"pattern_diversity": self.last_pattern_diversity.detach().item()}
+
+
 @HEAD_REGISTRY.register()
 class ViT_CLIP(nn.Module):
     def __init__(self, cfg):
@@ -1137,6 +1227,22 @@ class ViT_CLIP(nn.Module):
             self.register_buffer(
                 "multi_velocity_logit_delta", torch.tensor(0.0), persistent=False
             )
+        self.pattern_token_enable = (
+            hasattr(cfg, "PATTERN_TOKEN_MATCH")
+            and getattr(cfg.PATTERN_TOKEN_MATCH, "ENABLE", False)
+        )
+        if self.pattern_token_enable:
+            self.pattern_token_matcher = D2STPatternTokenMatcher(
+                dim=self.width,
+                num_patterns=int(getattr(cfg.PATTERN_TOKEN_MATCH, "NUM_PATTERNS", 4)),
+                temperature=float(getattr(cfg.PATTERN_TOKEN_MATCH, "TEMPERATURE", 10.0)),
+                distance_scale=float(
+                    getattr(cfg.PATTERN_TOKEN_MATCH, "DISTANCE_SCALE", 16.0)
+                ),
+                common_info_strength=float(
+                    getattr(cfg.PATTERN_TOKEN_MATCH, "COMMON_INFO_STRENGTH", 0.15)
+                ),
+            )
         self.spatial_pattern_enable = (
             hasattr(cfg, "SPATIAL_PATTERN")
             and getattr(cfg.SPATIAL_PATTERN, "ENABLE", False)
@@ -1208,6 +1314,11 @@ class ViT_CLIP(nn.Module):
         diagnostics = self.spatial_pattern_matcher.get_diagnostics()
         diagnostics["logit_delta"] = self.spatial_pattern_logit_delta.detach().item()
         return diagnostics
+
+    def get_pattern_token_diagnostics(self):
+        if not self.pattern_token_enable:
+            return {}
+        return self.pattern_token_matcher.get_diagnostics()
 
     def init_weights(self):
         logger.info(f'load model from: {self.pretrained}')
@@ -1348,6 +1459,12 @@ class ViT_CLIP(nn.Module):
         # class_dist = OTAM_dist(dist) + OTAM_dist(rearrange(dist, 'q s n m -> q s m n'))
 
         base_logits = -class_dist
+        if self.pattern_token_enable:
+            base_logits = self.pattern_token_matcher(
+                support_features_raw,
+                query_features_raw,
+                support_labels,
+            )
         task_support = support_features_raw
         task_query = query_features_raw
         focus_logits = None

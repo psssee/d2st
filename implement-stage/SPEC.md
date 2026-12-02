@@ -1,8 +1,8 @@
-# Spec — TEAM-Inspired Pattern Matching
+# Spec — TEAM-Inspired Pattern Residual Refactor
 
-- Target: Replace the baseline Bi-MHM distance with a global pattern-token metric for the SSv2 few-shot experiment, while retaining TASK_MATCH and MULTI_VELOCITY.
+- Target: Preserve the existing Bi-MHM matcher as the base and use the TEAM-inspired pattern-token matcher as a gated residual, with an auxiliary anti-collapse objective.
 - Inputs: Per-video frame-level CLIP CLS features shaped `(videos, frames, dim)` and support episode labels.
-- Outputs: Class logits with the existing `(queries, ways)` contract; a dedicated training config and focused matcher tests.
-- Success command: `python -m py_compile models/base/adapter.py tests/test_team_pattern_matcher.py` plus focused tests where PyTorch is available.
-- Base commit: `6dc146acdfad90eba56a3d01cbc86cb5a71d9bad` (`main_old`).
-- Scope cuts: No new loss, no text encoder, no patch-token pathway, no changes to episode sampling or evaluation semantics, no claim of exact TEAM reproduction.
+- Outputs: Class logits with the existing `(queries, ways)` contract; training-only pattern diversity loss and diagnostics; a dedicated SSv2 train-and-validate config.
+- Success command: `python -m py_compile models/base/adapter.py runs/train_net_few_shot.py tests/test_team_pattern_matcher.py` plus focused tests where PyTorch is available.
+- Base commit: `62fc1c37cc866a8c2c47fe1bbefc4cc196377d2b` (`codex/main-old-team-pattern-matching`).
+- Scope cuts: No change to TASK_MATCH/MULTI_VELOCITY algorithms, episode sampling, validation/test semantics, or pretrained backbone; this is not a claim of exact TEAM reproduction.

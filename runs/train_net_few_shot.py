@@ -216,6 +216,8 @@ def train_epoch(train_loader, model, optimizer, train_meter, cur_epoch, cfg, val
             loss = F.cross_entropy(
                 model_dict["logits"], task_dict["target_labels"].long()
             )
+        if "pattern_aux_loss" in model_dict:
+            loss = loss + model_dict["pattern_aux_loss"]
 
         # check Nan Loss.
         if math.isnan(loss):
@@ -370,6 +372,7 @@ def train_few_shot(cfg):
         'multi_velocity_matcher',
         'multi_velocity_alpha',
         'pattern_token_matcher',
+        'pattern_token_alpha',
     )
     for name, param in model.named_parameters():
         if not any(marker in name for marker in trainable_markers):

@@ -1043,17 +1043,23 @@ class D2STPatternTokenMatcher(nn.Module):
         temperature=10.0,
         distance_scale=16.0,
         common_info_strength=0.15,
+        diversity_weight=0.05,
+        attention_diversity_weight=0.05,
     ):
         super().__init__()
         self.num_patterns = max(int(num_patterns), 1)
         self.temperature = float(temperature)
         self.distance_scale = float(distance_scale)
         self.common_info_strength = min(max(float(common_info_strength), 0.0), 1.0)
+        self.diversity_weight = max(float(diversity_weight), 0.0)
+        self.attention_diversity_weight = max(float(attention_diversity_weight), 0.0)
         self.pattern_queries = nn.Parameter(torch.empty(self.num_patterns, dim))
         nn.init.normal_(self.pattern_queries, std=dim ** -0.5)
         self.register_buffer(
             "last_pattern_diversity", torch.tensor(0.0), persistent=False
         )
+        self.last_diversity_loss = self.pattern_queries.new_zeros(())
+        self.last_attention_diversity = self.pattern_queries.new_zeros(())
 
     def _extract_patterns(self, video_features):
         if video_features.ndim != 3:
@@ -1067,7 +1073,7 @@ class D2STPatternTokenMatcher(nn.Module):
             "kd,btd->bkt", normalized_queries, normalized_frames
         ) * self.temperature
         attention = F.softmax(attention, dim=-1)
-        return torch.einsum("bkt,btd->bkd", attention, video_features)
+        return torch.einsum("bkt,btd->bkd", attention, video_features), attention
 
     def forward(self, support_features, query_features, support_labels):
         if support_features.ndim != 3 or query_features.ndim != 3:
@@ -1077,8 +1083,34 @@ class D2STPatternTokenMatcher(nn.Module):
                 f"{tuple(query_features.shape)}"
             )
         support_labels = support_labels.to(device=support_features.device)
-        support_patterns = self._extract_patterns(support_features)
-        query_patterns = self._extract_patterns(query_features)
+        support_patterns, support_attention = self._extract_patterns(support_features)
+        query_patterns, query_attention = self._extract_patterns(query_features)
+        normalized_queries = F.normalize(self.pattern_queries, dim=-1, eps=1e-6)
+        if self.num_patterns > 1:
+            query_similarity = torch.matmul(normalized_queries, normalized_queries.t())
+            off_diagonal = ~torch.eye(
+                self.num_patterns, dtype=torch.bool, device=query_similarity.device
+            )
+            query_orthogonality = query_similarity[off_diagonal].square().mean()
+            attention_similarity = torch.einsum(
+                "qkt,qlt->qkl", query_attention, query_attention
+            )
+            attention_redundancy = attention_similarity[:, off_diagonal].square().mean()
+            support_attention_similarity = torch.einsum(
+                "qkt,qlt->qkl", support_attention, support_attention
+            )
+            attention_redundancy = 0.5 * (
+                attention_redundancy
+                + support_attention_similarity[:, off_diagonal].square().mean()
+            )
+            self.last_attention_diversity = attention_redundancy.detach()
+            self.last_diversity_loss = (
+                self.diversity_weight * query_orthogonality
+                + self.attention_diversity_weight * attention_redundancy
+            )
+        else:
+            self.last_attention_diversity = query_attention.new_zeros(())
+            self.last_diversity_loss = query_attention.new_zeros(())
         unique_labels = torch.unique(support_labels, sorted=True)
         class_patterns = torch.stack(
             [support_patterns[support_labels == label].mean(dim=0) for label in unique_labels]
@@ -1120,7 +1152,14 @@ class D2STPatternTokenMatcher(nn.Module):
         return -token_distance * self.distance_scale
 
     def get_diagnostics(self):
-        return {"pattern_diversity": self.last_pattern_diversity.detach().item()}
+        return {
+            "pattern_diversity": self.last_pattern_diversity.detach().item(),
+            "attention_redundancy": self.last_attention_diversity.detach().item(),
+            "diversity_loss": self.last_diversity_loss.detach().item(),
+        }
+
+    def get_aux_loss(self):
+        return self.last_diversity_loss
 
 
 @HEAD_REGISTRY.register()
@@ -1242,6 +1281,24 @@ class ViT_CLIP(nn.Module):
                 common_info_strength=float(
                     getattr(cfg.PATTERN_TOKEN_MATCH, "COMMON_INFO_STRENGTH", 0.15)
                 ),
+                diversity_weight=float(
+                    getattr(cfg.PATTERN_TOKEN_MATCH, "DIVERSITY_WEIGHT", 0.05)
+                ),
+                attention_diversity_weight=float(
+                    getattr(
+                        cfg.PATTERN_TOKEN_MATCH,
+                        "ATTENTION_DIVERSITY_WEIGHT",
+                        0.05,
+                    )
+                ),
+            )
+            self.pattern_token_alpha = nn.Parameter(
+                torch.tensor(
+                    float(getattr(cfg.PATTERN_TOKEN_MATCH, "ALPHA_INIT", -4.0))
+                )
+            )
+            self.register_buffer(
+                "pattern_token_logit_delta", torch.tensor(0.0), persistent=False
             )
         self.spatial_pattern_enable = (
             hasattr(cfg, "SPATIAL_PATTERN")
@@ -1288,6 +1345,10 @@ class ViT_CLIP(nn.Module):
             weights["multi_velocity"] = torch.sigmoid(
                 self.multi_velocity_alpha
             ).detach().item()
+        if self.pattern_token_enable:
+            weights["pattern_token"] = torch.sigmoid(
+                self.pattern_token_alpha
+            ).detach().item()
         if self.spatial_pattern_enable:
             weights["spatial_pattern"] = torch.sigmoid(
                 self.spatial_pattern_alpha
@@ -1318,7 +1379,9 @@ class ViT_CLIP(nn.Module):
     def get_pattern_token_diagnostics(self):
         if not self.pattern_token_enable:
             return {}
-        return self.pattern_token_matcher.get_diagnostics()
+        diagnostics = self.pattern_token_matcher.get_diagnostics()
+        diagnostics["logit_delta"] = self.pattern_token_logit_delta.detach().item()
+        return diagnostics
 
     def init_weights(self):
         logger.info(f'load model from: {self.pretrained}')
@@ -1458,12 +1521,20 @@ class ViT_CLIP(nn.Module):
         # OTAM
         # class_dist = OTAM_dist(dist) + OTAM_dist(rearrange(dist, 'q s n m -> q s m n'))
 
+        # Keep Bi-MHM as the calibrated decision anchor; optional matchers add
+        # gated residuals so a new branch cannot replace the baseline outright.
         base_logits = -class_dist
+        pattern_token_logits = None
         if self.pattern_token_enable:
-            base_logits = self.pattern_token_matcher(
+            pattern_token_logits = self.pattern_token_matcher(
                 support_features_raw,
                 query_features_raw,
                 support_labels,
+            )
+            self.pattern_token_logit_delta.copy_(
+                (pattern_token_logits - base_logits).detach().abs().mean().to(
+                    self.pattern_token_logit_delta
+                )
             )
         task_support = support_features_raw
         task_query = query_features_raw
@@ -1558,6 +1629,11 @@ class ViT_CLIP(nn.Module):
             logits = logits + multi_velocity_weight * (
                 multi_velocity_logits - base_logits.detach()
             )
+        if pattern_token_logits is not None:
+            pattern_token_weight = torch.sigmoid(self.pattern_token_alpha)
+            logits = logits + pattern_token_weight * (
+                pattern_token_logits - base_logits.detach()
+            )
         if spatial_pattern_logits is not None:
             spatial_pattern_weight = torch.sigmoid(self.spatial_pattern_alpha)
             logits = logits + spatial_pattern_weight * (
@@ -1565,4 +1641,8 @@ class ViT_CLIP(nn.Module):
             )
 
         return_dict = {'logits': logits, 'class_logits': class_logits}
+        if self.pattern_token_enable:
+            return_dict["pattern_aux_loss"] = (
+                self.pattern_token_matcher.get_aux_loss()
+            )
         return return_dict

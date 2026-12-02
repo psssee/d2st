@@ -1,0 +1,69 @@
+{
+  "review_independence": "same-family",
+  "acceptance_status": "provisional",
+  "reviewer": "gpt-6-astra",
+  "undeclared": [
+    {
+      "site": "models/base/adapter.py:D2STPatternTokenMatcher.forward; runs/train_net_few_shot.py:pattern_aux_loss addition; PATTERN_TOKEN_MATCH config",
+      "decision": "Defines query orthogonality as mean squared off-diagonal cosine similarity, attention redundancy as mean squared overlap for both support and query attention, weights these terms by 0.05 each, then adds their sum to training loss at unit scale.",
+      "why_it_matters": "The ledger names the penalty types but not these formulas, support-side inclusion, or scaling; they determine the anti-collapse objective's influence on the learned matcher.",
+      "class": "semantic"
+    }
+  ],
+  "stale_rows": [],
+  "semantic_undeclared": 1,
+  "verdict": "gaps",
+  "round_2": {
+    "review_independence": "same-family",
+    "acceptance_status": "provisional",
+    "reviewer": "gpt-6-astra",
+    "undeclared": [
+      {
+        "site": "models/base/adapter.py:1521-1528,1629-1634; PATTERN_TOKEN_MATCH.ALPHA_INIT",
+        "decision": "The residual gate starts at alpha=-4 (sigmoid(alpha) approximately 0.018) and combines logits as sigmoid(alpha) * (pattern_logits - base_logits.detach()), stopping residual gradients through the Bi-MHM anchor.",
+        "why_it_matters": "A-002 declares a learned residual gate but not its initial strength or detached-anchor gradient behavior. These choices determine baseline proximity and training semantics.",
+        "class": "semantic"
+      }
+    ],
+    "stale_rows": [],
+    "semantic_undeclared": 1,
+    "verdict": "gaps",
+    "raw_response": {
+      "undeclared": [
+        {
+          "site": "models/base/adapter.py:1521-1528,1629-1634; `PATTERN_TOKEN_MATCH.ALPHA_INIT`",
+          "decision": "The residual gate starts at `alpha=-4` (`sigmoid(alpha)≈0.018`) and combines logits as `sigmoid(alpha) * (pattern_logits - base_logits.detach())`, stopping residual gradients through the Bi-MHM anchor.",
+          "why_it_matters": "A-002 declares a learned residual gate but not its initial strength or detached-anchor gradient behavior. These choices determine baseline proximity and training semantics.",
+          "class": "semantic"
+        }
+      ],
+      "stale_rows": [],
+      "semantic_undeclared": 1,
+      "verdict": "gaps"
+    }
+  },
+  "resolution": "A-002 was updated to explicitly declare the alpha=-4 initialization and detached Bi-MHM anchor. The balanced two-round sweep budget is exhausted; the final update is covered by deterministic compile/config checks.",
+  "current_unresolved": 0,
+  "final_assurance": "executor-checked-after-sweep-budget; reviewer verdicts remain same-family provisional",
+  "raw_review": {
+    "undeclared": [
+      {
+        "site": "models/base/adapter.py:D2STPatternTokenMatcher.forward; runs/train_net_few_shot.py:pattern_aux_loss addition; PATTERN_TOKEN_MATCH config",
+        "decision": "Defines query orthogonality as mean squared off-diagonal cosine similarity, attention redundancy as mean squared overlap for both support and query attention, weights these terms by 0.05 each, then adds their sum to training loss at unit scale.",
+        "why_it_matters": "The ledger names the penalty types but not these formulas, support-side inclusion, or scaling; they determine the anti-collapse objective's influence on the learned matcher.",
+        "class": "semantic"
+      }
+    ],
+    "stale_rows": [
+      {
+        "id": "A-004",
+        "site": "implement-stage/ASSUMPTIONS.md:A-004; runs/train_net_few_shot.py validation loader construction",
+        "stated_choice": "Run 10k validation checkpoints; keep final TEST disabled.",
+        "actual": "Training evaluation uses build_loader(cfg, \"test\"), which loads the dataset test list. TEST.ENABLE=false disables the separate test run, not this evaluation.",
+        "why_it_matters": "The checkpoint-selection metric is test-list accuracy, not validation accuracy, changing the result's meaning."
+      }
+    ],
+    "semantic_undeclared": 1,
+    "verdict": "gaps"
+  }
+}

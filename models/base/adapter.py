@@ -1162,6 +1162,21 @@ class D2STPatternTokenMatcher(nn.Module):
         return self.last_diversity_loss
 
 
+def pattern_agreement_gate(base_logits, pattern_logits, sharpness=5.0, midpoint=0.5):
+    """Return a detached per-query gate from centered class-logit agreement."""
+    if base_logits.shape != pattern_logits.shape or base_logits.ndim != 2:
+        raise ValueError(
+            "Pattern agreement expects matching (queries, classes) logits, "
+            f"got {tuple(base_logits.shape)} and {tuple(pattern_logits.shape)}"
+        )
+    base_centered = base_logits - base_logits.mean(dim=-1, keepdim=True)
+    pattern_centered = pattern_logits - pattern_logits.mean(dim=-1, keepdim=True)
+    agreement = F.cosine_similarity(
+        base_centered, pattern_centered, dim=-1, eps=1e-6
+    )
+    return torch.sigmoid(sharpness * (agreement - midpoint)).detach()
+
+
 @HEAD_REGISTRY.register()
 class ViT_CLIP(nn.Module):
     def __init__(self, cfg):
@@ -1300,6 +1315,21 @@ class ViT_CLIP(nn.Module):
             self.register_buffer(
                 "pattern_token_logit_delta", torch.tensor(0.0), persistent=False
             )
+            self.register_buffer(
+                "pattern_token_agreement", torch.tensor(0.0), persistent=False
+            )
+            self.register_buffer(
+                "pattern_token_effective_gate", torch.tensor(0.0), persistent=False
+            )
+            self.pattern_token_gate_reg_weight = float(
+                getattr(cfg.PATTERN_TOKEN_MATCH, "GATE_REG_WEIGHT", 0.001)
+            )
+            self.pattern_token_agreement_sharpness = float(
+                getattr(cfg.PATTERN_TOKEN_MATCH, "AGREEMENT_SHARPNESS", 5.0)
+            )
+            self.pattern_token_agreement_midpoint = float(
+                getattr(cfg.PATTERN_TOKEN_MATCH, "AGREEMENT_MIDPOINT", 0.5)
+            )
         self.spatial_pattern_enable = (
             hasattr(cfg, "SPATIAL_PATTERN")
             and getattr(cfg.SPATIAL_PATTERN, "ENABLE", False)
@@ -1381,6 +1411,12 @@ class ViT_CLIP(nn.Module):
             return {}
         diagnostics = self.pattern_token_matcher.get_diagnostics()
         diagnostics["logit_delta"] = self.pattern_token_logit_delta.detach().item()
+        diagnostics["agreement_gate_last_episode"] = (
+            self.pattern_token_agreement.detach().item()
+        )
+        diagnostics["effective_gate_last_episode"] = (
+            self.pattern_token_effective_gate.detach().item()
+        )
         return diagnostics
 
     def init_weights(self):
@@ -1536,6 +1572,19 @@ class ViT_CLIP(nn.Module):
                     self.pattern_token_logit_delta
                 )
             )
+            agreement_gate = pattern_agreement_gate(
+                base_logits,
+                pattern_token_logits,
+                sharpness=self.pattern_token_agreement_sharpness,
+                midpoint=self.pattern_token_agreement_midpoint,
+            )
+            pattern_token_weight = torch.sigmoid(self.pattern_token_alpha)
+            effective_pattern_gate = pattern_token_weight * agreement_gate
+            self.pattern_token_agreement.copy_(agreement_gate.mean())
+            self.pattern_token_effective_gate.copy_(effective_pattern_gate.mean())
+            pattern_token_gate_reg_loss = (
+                self.pattern_token_gate_reg_weight * pattern_token_weight.square()
+            )
         task_support = support_features_raw
         task_query = query_features_raw
         focus_logits = None
@@ -1630,9 +1679,9 @@ class ViT_CLIP(nn.Module):
                 multi_velocity_logits - base_logits.detach()
             )
         if pattern_token_logits is not None:
-            pattern_token_weight = torch.sigmoid(self.pattern_token_alpha)
             logits = logits + pattern_token_weight * (
-                pattern_token_logits - base_logits.detach()
+                agreement_gate.unsqueeze(-1)
+                * (pattern_token_logits - base_logits.detach())
             )
         if spatial_pattern_logits is not None:
             spatial_pattern_weight = torch.sigmoid(self.spatial_pattern_alpha)
@@ -1645,4 +1694,5 @@ class ViT_CLIP(nn.Module):
             return_dict["pattern_aux_loss"] = (
                 self.pattern_token_matcher.get_aux_loss()
             )
+            return_dict["pattern_gate_reg_loss"] = pattern_token_gate_reg_loss
         return return_dict

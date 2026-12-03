@@ -218,6 +218,8 @@ def train_epoch(train_loader, model, optimizer, train_meter, cur_epoch, cfg, val
             )
         if "pattern_aux_loss" in model_dict:
             loss = loss + model_dict["pattern_aux_loss"]
+        if "pattern_gate_reg_loss" in model_dict:
+            loss = loss + model_dict["pattern_gate_reg_loss"]
 
         # check Nan Loss.
         if math.isnan(loss):

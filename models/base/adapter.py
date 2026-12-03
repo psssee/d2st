@@ -928,6 +928,86 @@ class D2STMultiVelocityMatcher(nn.Module):
         }
 
 
+class D2STOrderedLocalRelationMatcher(nn.Module):
+    """Match ordered local interactions between consecutive motion vectors."""
+
+    def __init__(self, dim, num_frames, hidden_ratio=0.25, dropout=0.1,
+                 distance_scale=None, otam_lambda=0.5):
+        super().__init__()
+        self.num_frames = int(num_frames)
+        if self.num_frames < 3:
+            raise ValueError("Ordered local relation matching requires at least 3 frames")
+        self.distance_scale = float(
+            2 * self.num_frames if distance_scale is None else distance_scale
+        )
+        self.otam_lambda = max(float(otam_lambda), 1e-4)
+        hidden_dim = max(int(dim * float(hidden_ratio)), 32)
+        self.relation_norm = nn.LayerNorm(dim * 4)
+        self.relation_projection = nn.Sequential(
+            nn.Linear(dim * 4, hidden_dim),
+            nn.GELU(),
+            nn.Dropout(float(dropout)),
+            nn.Linear(hidden_dim, dim),
+        )
+        self.register_buffer("last_relation_distance", torch.tensor(0.0), persistent=False)
+
+    def _local_relations(self, features):
+        if features.ndim != 3:
+            raise ValueError(
+                "Ordered local relation matcher expects features as (B,T,D), "
+                f"got {tuple(features.shape)}"
+            )
+        if features.shape[1] != self.num_frames:
+            raise ValueError(
+                f"Ordered local relation matcher expects {self.num_frames} frames, "
+                f"got {features.shape[1]}"
+            )
+        frame_features = F.normalize(features, dim=-1, eps=1e-6)
+        velocity_before = F.normalize(
+            frame_features[:, 1:-1] - frame_features[:, :-2], dim=-1, eps=1e-6
+        )
+        velocity_after = F.normalize(
+            frame_features[:, 2:] - frame_features[:, 1:-1], dim=-1, eps=1e-6
+        )
+        local_relation = torch.cat(
+            (
+                velocity_before,
+                velocity_after,
+                velocity_after - velocity_before,
+                velocity_before * velocity_after,
+            ),
+            dim=-1,
+        )
+        descriptors = self.relation_projection(self.relation_norm(local_relation))
+        return F.normalize(descriptors, dim=-1, eps=1e-6)
+
+    @staticmethod
+    def _class_prototypes(support_relations, support_labels):
+        unique_labels = torch.unique(support_labels, sorted=True)
+        return torch.stack(
+            [support_relations[support_labels == label].mean(dim=0) for label in unique_labels]
+        )
+
+    def forward(self, support_features, query_features, support_labels):
+        support_labels = support_labels.to(device=support_features.device)
+        support_relations = self._local_relations(support_features)
+        query_relations = self._local_relations(query_features)
+        class_relations = self._class_prototypes(support_relations, support_labels)
+        pair_distance = 1.0 - torch.einsum(
+            "qtd,csd->qcts",
+            F.normalize(query_relations, dim=-1, eps=1e-6),
+            F.normalize(class_relations, dim=-1, eps=1e-6),
+        )
+        # A single forward recurrence keeps local transition direction meaningful.
+        class_distance = OTAM_dist(pair_distance, lbda=self.otam_lambda)
+        class_distance = class_distance / float(query_relations.shape[1])
+        self.last_relation_distance.copy_(class_distance.detach().mean())
+        return -class_distance * self.distance_scale
+
+    def get_diagnostics(self):
+        return {"relation_distance": self.last_relation_distance.detach().item()}
+
+
 class D2STSpatialPatternMatcher(nn.Module):
     """Match spatial pattern prototypes extracted from ViT patch tokens.
 
@@ -1137,6 +1217,39 @@ class ViT_CLIP(nn.Module):
             self.register_buffer(
                 "multi_velocity_logit_delta", torch.tensor(0.0), persistent=False
             )
+        self.ordered_local_relation_enable = (
+            hasattr(cfg, "ORDERED_LOCAL_RELATION")
+            and getattr(cfg.ORDERED_LOCAL_RELATION, "ENABLE", False)
+        )
+        if self.ordered_local_relation_enable:
+            self.ordered_local_relation_matcher = D2STOrderedLocalRelationMatcher(
+                dim=self.width,
+                num_frames=self.num_frames,
+                hidden_ratio=float(
+                    getattr(cfg.ORDERED_LOCAL_RELATION, "HIDDEN_RATIO", 0.25)
+                ),
+                dropout=float(getattr(cfg.ORDERED_LOCAL_RELATION, "DROPOUT", 0.1)),
+                distance_scale=float(
+                    getattr(
+                        cfg.ORDERED_LOCAL_RELATION,
+                        "DISTANCE_SCALE",
+                        2 * self.num_frames,
+                    )
+                ),
+                otam_lambda=float(
+                    getattr(cfg.ORDERED_LOCAL_RELATION, "OTAM_LAMBDA", 0.5)
+                ),
+            )
+            self.ordered_local_relation_alpha = nn.Parameter(
+                torch.tensor(
+                    float(getattr(cfg.ORDERED_LOCAL_RELATION, "ALPHA_INIT", -4.0))
+                )
+            )
+            self.register_buffer(
+                "ordered_local_relation_logit_delta",
+                torch.tensor(0.0),
+                persistent=False,
+            )
         self.spatial_pattern_enable = (
             hasattr(cfg, "SPATIAL_PATTERN")
             and getattr(cfg.SPATIAL_PATTERN, "ENABLE", False)
@@ -1182,6 +1295,10 @@ class ViT_CLIP(nn.Module):
             weights["multi_velocity"] = torch.sigmoid(
                 self.multi_velocity_alpha
             ).detach().item()
+        if self.ordered_local_relation_enable:
+            weights["ordered_local_relation"] = torch.sigmoid(
+                self.ordered_local_relation_alpha
+            ).detach().item()
         if self.spatial_pattern_enable:
             weights["spatial_pattern"] = torch.sigmoid(
                 self.spatial_pattern_alpha
@@ -1200,6 +1317,15 @@ class ViT_CLIP(nn.Module):
             return {}
         diagnostics = self.multi_velocity_matcher.get_diagnostics()
         diagnostics["logit_delta"] = self.multi_velocity_logit_delta.detach().item()
+        return diagnostics
+
+    def get_ordered_local_relation_diagnostics(self):
+        if not self.ordered_local_relation_enable:
+            return {}
+        diagnostics = self.ordered_local_relation_matcher.get_diagnostics()
+        diagnostics["logit_delta"] = (
+            self.ordered_local_relation_logit_delta.detach().item()
+        )
         return diagnostics
 
     def get_spatial_pattern_diagnostics(self):
@@ -1403,6 +1529,19 @@ class ViT_CLIP(nn.Module):
                 )
             )
 
+        ordered_local_relation_logits = None
+        if self.ordered_local_relation_enable:
+            ordered_local_relation_logits = self.ordered_local_relation_matcher(
+                support_features_raw,
+                query_features_raw,
+                support_labels,
+            )
+            self.ordered_local_relation_logit_delta.copy_(
+                (ordered_local_relation_logits - base_logits).detach().abs().mean().to(
+                    self.ordered_local_relation_logit_delta
+                )
+            )
+
         spatial_pattern_logits = None
         if self.spatial_pattern_enable:
             spatial_support_input = support_patch_features
@@ -1440,6 +1579,13 @@ class ViT_CLIP(nn.Module):
             multi_velocity_weight = torch.sigmoid(self.multi_velocity_alpha)
             logits = logits + multi_velocity_weight * (
                 multi_velocity_logits - base_logits.detach()
+            )
+        if ordered_local_relation_logits is not None:
+            ordered_local_relation_weight = torch.sigmoid(
+                self.ordered_local_relation_alpha
+            )
+            logits = logits + ordered_local_relation_weight * (
+                ordered_local_relation_logits - base_logits.detach()
             )
         if spatial_pattern_logits is not None:
             spatial_pattern_weight = torch.sigmoid(self.spatial_pattern_alpha)

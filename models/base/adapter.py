@@ -944,7 +944,7 @@ class D2STOrderedLocalRelationMatcher(nn.Module):
         hidden_dim = max(int(dim * float(hidden_ratio)), 32)
         self.relation_norm = nn.LayerNorm(dim * 4)
         self.relation_projection = nn.Sequential(
-            nn.Linear(dim * 4, hidden_dim),
+            nn.Linear(dim * 4 + 4, hidden_dim),
             nn.GELU(),
             nn.Dropout(float(dropout)),
             nn.Linear(hidden_dim, dim),
@@ -963,22 +963,39 @@ class D2STOrderedLocalRelationMatcher(nn.Module):
                 f"got {features.shape[1]}"
             )
         frame_features = F.normalize(features, dim=-1, eps=1e-6)
-        velocity_before = F.normalize(
-            frame_features[:, 1:-1] - frame_features[:, :-2], dim=-1, eps=1e-6
+        velocity_before_raw = frame_features[:, 1:-1] - frame_features[:, :-2]
+        velocity_after_raw = frame_features[:, 2:] - frame_features[:, 1:-1]
+        speed_before = velocity_before_raw.norm(dim=-1, keepdim=True)
+        speed_after = velocity_after_raw.norm(dim=-1, keepdim=True)
+        velocity_before = F.normalize(velocity_before_raw, dim=-1, eps=1e-6)
+        velocity_after = F.normalize(velocity_after_raw, dim=-1, eps=1e-6)
+        acceleration = velocity_after - velocity_before
+        acceleration_magnitude = velocity_after_raw.sub(velocity_before_raw).norm(
+            dim=-1, keepdim=True
         )
-        velocity_after = F.normalize(
-            frame_features[:, 2:] - frame_features[:, 1:-1], dim=-1, eps=1e-6
-        )
-        local_relation = torch.cat(
+        relation_directions = torch.cat(
             (
                 velocity_before,
                 velocity_after,
-                velocity_after - velocity_before,
+                acceleration,
                 velocity_before * velocity_after,
             ),
             dim=-1,
         )
-        descriptors = self.relation_projection(self.relation_norm(local_relation))
+        # Preserve direction-normalized motion and expose its magnitude explicitly.
+        motion_magnitudes = torch.cat(
+            (
+                speed_before,
+                speed_after,
+                speed_after - speed_before,
+                acceleration_magnitude,
+            ),
+            dim=-1,
+        )
+        local_relation = torch.cat(
+            (self.relation_norm(relation_directions), motion_magnitudes), dim=-1
+        )
+        descriptors = self.relation_projection(local_relation)
         return F.normalize(descriptors, dim=-1, eps=1e-6)
 
     @staticmethod

@@ -36,3 +36,36 @@ def test_ordered_local_relations_retain_transition_direction():
     reversed_order = matcher._local_relations(features.flip(dims=(1,))).flip(dims=(1,))
 
     assert not torch.allclose(forward, reversed_order)
+
+
+def test_ordered_local_relation_logit_calibration_matches_reference_scale():
+    torch.manual_seed(19)
+    branch_logits = torch.randn(4, 5) * 12.0 - 3.0
+    reference_logits = torch.randn(4, 5) * 2.0 + 7.0
+
+    calibrated = D2STOrderedLocalRelationMatcher.calibrate_logits(
+        branch_logits, reference_logits
+    )
+    calibrated_centered = calibrated - calibrated.mean(dim=-1, keepdim=True)
+    reference_centered = reference_logits - reference_logits.mean(
+        dim=-1, keepdim=True
+    )
+
+    torch.testing.assert_close(
+        calibrated.mean(dim=-1), reference_logits.mean(dim=-1)
+    )
+    torch.testing.assert_close(
+        calibrated_centered.square().mean(dim=-1).sqrt(),
+        reference_centered.square().mean(dim=-1).sqrt(),
+    )
+
+
+def test_ordered_local_relation_calibration_is_finite_for_constant_logits():
+    branch_logits = torch.ones(2, 5)
+    reference_logits = torch.tensor([[1.0, 2.0, 3.0, 4.0, 5.0]]).repeat(2, 1)
+
+    calibrated = D2STOrderedLocalRelationMatcher.calibrate_logits(
+        branch_logits, reference_logits
+    )
+
+    assert torch.isfinite(calibrated).all()

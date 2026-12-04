@@ -998,11 +998,28 @@ class D2STOrderedLocalRelationMatcher(nn.Module):
             F.normalize(query_relations, dim=-1, eps=1e-6),
             F.normalize(class_relations, dim=-1, eps=1e-6),
         )
-        # A single forward recurrence keeps local transition direction meaningful.
-        class_distance = OTAM_dist(pair_distance, lbda=self.otam_lambda)
+        # Average both alignment directions without reversing transition order.
+        forward_distance = OTAM_dist(pair_distance, lbda=self.otam_lambda)
+        backward_distance = OTAM_dist(
+            pair_distance.transpose(-1, -2), lbda=self.otam_lambda
+        )
+        class_distance = (forward_distance + backward_distance) * 0.5
         class_distance = class_distance / float(query_relations.shape[1])
         self.last_relation_distance.copy_(class_distance.detach().mean())
         return -class_distance * self.distance_scale
+
+    @staticmethod
+    def calibrate_logits(logits, reference_logits, epsilon=1e-6, max_scale=10.0):
+        """Center branch scores and match their per-query RMS to the reference."""
+        centered_logits = logits - logits.mean(dim=-1, keepdim=True)
+        centered_reference = reference_logits.detach() - reference_logits.detach().mean(
+            dim=-1, keepdim=True
+        )
+        branch_rms = centered_logits.square().mean(dim=-1, keepdim=True).sqrt()
+        reference_rms = centered_reference.square().mean(dim=-1, keepdim=True).sqrt()
+        scale = reference_rms / branch_rms.detach().clamp_min(float(epsilon))
+        scale = scale.clamp(max=float(max_scale))
+        return reference_logits.detach() + centered_logits * scale
 
     def get_diagnostics(self):
         return {"relation_distance": self.last_relation_distance.detach().item()}
@@ -1222,6 +1239,27 @@ class ViT_CLIP(nn.Module):
             and getattr(cfg.ORDERED_LOCAL_RELATION, "ENABLE", False)
         )
         if self.ordered_local_relation_enable:
+            self.ordered_local_relation_calibrate_logits = bool(
+                getattr(
+                    cfg.ORDERED_LOCAL_RELATION,
+                    "CALIBRATE_LOGITS",
+                    True,
+                )
+            )
+            self.ordered_local_relation_calibration_epsilon = float(
+                getattr(
+                    cfg.ORDERED_LOCAL_RELATION,
+                    "CALIBRATION_EPSILON",
+                    1e-6,
+                )
+            )
+            self.ordered_local_relation_calibration_max_scale = float(
+                getattr(
+                    cfg.ORDERED_LOCAL_RELATION,
+                    "CALIBRATION_MAX_SCALE",
+                    10.0,
+                )
+            )
             self.ordered_local_relation_matcher = D2STOrderedLocalRelationMatcher(
                 dim=self.width,
                 num_frames=self.num_frames,
@@ -1247,6 +1285,11 @@ class ViT_CLIP(nn.Module):
             )
             self.register_buffer(
                 "ordered_local_relation_logit_delta",
+                torch.tensor(0.0),
+                persistent=False,
+            )
+            self.register_buffer(
+                "ordered_local_relation_raw_logit_delta",
                 torch.tensor(0.0),
                 persistent=False,
             )
@@ -1325,6 +1368,9 @@ class ViT_CLIP(nn.Module):
         diagnostics = self.ordered_local_relation_matcher.get_diagnostics()
         diagnostics["logit_delta"] = (
             self.ordered_local_relation_logit_delta.detach().item()
+        )
+        diagnostics["raw_logit_delta"] = (
+            self.ordered_local_relation_raw_logit_delta.detach().item()
         )
         return diagnostics
 
@@ -1531,11 +1577,29 @@ class ViT_CLIP(nn.Module):
 
         ordered_local_relation_logits = None
         if self.ordered_local_relation_enable:
-            ordered_local_relation_logits = self.ordered_local_relation_matcher(
+            ordered_local_relation_raw_logits = self.ordered_local_relation_matcher(
                 support_features_raw,
                 query_features_raw,
                 support_labels,
             )
+            self.ordered_local_relation_raw_logit_delta.copy_(
+                (ordered_local_relation_raw_logits - base_logits)
+                .detach()
+                .abs()
+                .mean()
+                .to(self.ordered_local_relation_raw_logit_delta)
+            )
+            if self.ordered_local_relation_calibrate_logits:
+                ordered_local_relation_logits = (
+                    self.ordered_local_relation_matcher.calibrate_logits(
+                        ordered_local_relation_raw_logits,
+                        base_logits,
+                        self.ordered_local_relation_calibration_epsilon,
+                        self.ordered_local_relation_calibration_max_scale,
+                    )
+                )
+            else:
+                ordered_local_relation_logits = ordered_local_relation_raw_logits
             self.ordered_local_relation_logit_delta.copy_(
                 (ordered_local_relation_logits - base_logits).detach().abs().mean().to(
                     self.ordered_local_relation_logit_delta

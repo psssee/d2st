@@ -35,6 +35,41 @@ def _unwrap_meta_episode(task_dict):
     return {key: value[0] for key, value in task_dict.items()}
 
 
+def _episode_supervised_contrastive_loss(features, labels, temperature):
+    """Separate same-class and different-class video embeddings per episode."""
+    if features.ndim != 2 or labels.ndim != 1:
+        raise ValueError(
+            "Episode contrastive loss expects [N, D] features and [N] labels; "
+            f"got {tuple(features.shape)} and {tuple(labels.shape)}."
+        )
+    if features.shape[0] != labels.shape[0]:
+        raise ValueError(
+            "Episode contrastive feature/label counts differ: "
+            f"{features.shape[0]} vs {labels.shape[0]}."
+        )
+    if temperature <= 0:
+        raise ValueError(f"Temperature must be positive, got {temperature}.")
+
+    features = F.normalize(features.float(), dim=1)
+    labels = labels.to(device=features.device).reshape(-1)
+    logits = torch.matmul(features, features.transpose(0, 1)) / temperature
+    non_self = ~torch.eye(
+        labels.numel(), dtype=torch.bool, device=labels.device
+    )
+    positive = labels[:, None].eq(labels[None, :]) & non_self
+    logits = logits - logits.max(dim=1, keepdim=True).values.detach()
+    exp_logits = torch.exp(logits) * non_self
+    log_prob = logits - torch.log(
+        exp_logits.sum(dim=1, keepdim=True).clamp_min(torch.finfo(logits.dtype).tiny)
+    )
+    positive_count = positive.sum(dim=1)
+    valid = positive_count > 0
+    if not torch.any(valid):
+        return features.sum() * 0.0
+    mean_positive_log_prob = (log_prob * positive).sum(dim=1) / positive_count.clamp_min(1)
+    return -mean_positive_log_prob[valid].mean()
+
+
 def _log_fusion_state(model):
     model_without_ddp = model.module if hasattr(model, "module") else model
     fusion_module = next(
@@ -206,6 +241,20 @@ def train_epoch(train_loader, model, optimizer, train_meter, cur_epoch, cfg, val
             loss = F.cross_entropy(
                 model_dict["logits"], task_dict["target_labels"].long()
             )
+
+        episode_representation_weight = float(
+            getattr(cfg.TRAIN, "EPISODE_REPRESENTATION_LOSS", 0.0)
+        )
+        if episode_representation_weight > 0.0:
+            episode_labels = torch.cat(
+                [task_dict["support_labels"], task_dict["target_labels"]], dim=0
+            ).long()
+            episode_contrastive_loss = _episode_supervised_contrastive_loss(
+                model_dict["episode_features"],
+                episode_labels,
+                float(getattr(cfg.TRAIN, "EPISODE_REPRESENTATION_TEMPERATURE", 0.07)),
+            )
+            loss = loss + episode_representation_weight * episode_contrastive_loss
 
         # check Nan Loss.
         if math.isnan(loss):

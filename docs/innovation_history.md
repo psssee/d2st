@@ -71,6 +71,19 @@ it must be isolated on a new branch from `main_old`, use a dedicated config and
 output directory, and first run training with the normal training-time
 validation only.
 
+### Implementation record — 2026-12-07
+
+| Field | Record |
+| --- | --- |
+| Status | Implemented; not trained or evaluated yet |
+| Hypothesis | A supervised contrastive objective over support and query video embeddings in each training episode will pull same-action representations together and separate different-action representations, complementing the existing episode matcher and class-level CE. |
+| Base / branch | Local `main_old` at `6dc146a`; `codex/main-old-episode-representation-separation` |
+| Changed files | `models/base/adapter.py`, `runs/train_net_few_shot.py`, dedicated SSv2 config, implementation notes |
+| Config | `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION.yaml` |
+| Output | `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION` |
+| Training protocol | Keep the existing 30,000-task SSv2-Full `TASK_MATCH + MULTI_VELOCITY` training setup and normal training-time validation; add the weighted episode supervised-contrastive loss. Disable the separate final test for this first run; run it only after inspecting training results. |
+| Result | Pending. No train/test run was started in this implementation turn. |
+
 ## Required record for the next innovation
 
 Add a dated row before editing code with:

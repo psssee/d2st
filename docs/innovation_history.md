@@ -1,6 +1,6 @@
 # D2ST Innovation History
 
-Last audited: 2026-12-07. Scope: all local and `origin/*` refs after
+Last audited: 2026-12-08. Scope: all local and `origin/*` refs after
 `git fetch origin`, with `main_old` as the clean experiment base. This ledger
 must be read before proposing a new direction and updated before/after every
 new innovation.
@@ -63,26 +63,29 @@ matches are deliberately excluded from the “done” label:
 3. Episode label propagation refines episode logits after feature extraction;
    it is graph-based inference/refinement, not the proposed loss.
 
-Therefore this direction is **not yet tested**, but it is also not proof of
-novelty relative to the literature. The loss formula previously discussed
-(`L_ce + lambda_intra L_same + lambda_inter L_different`) is our adaptation
-hypothesis, not a verified reproduction of any cited paper. If implemented,
-it must be isolated on a new branch from `main_old`, use a dedicated config and
-output directory, and first run training with the normal training-time
-validation only.
+At implementation time this direction had **not yet been tested**, and it is
+also not proof of novelty relative to the literature. The loss formula
+previously discussed (`L_ce + lambda_intra L_same + lambda_inter L_different`)
+is our adaptation hypothesis, not a verified reproduction of any cited paper.
+It was isolated on a new branch from `main_old` with a dedicated config and
+output directory.
 
 ### Implementation record — 2026-12-07
 
 | Field | Record |
 | --- | --- |
-| Status | Implemented; not trained or evaluated yet |
+| Status | Implemented and evaluated on SSv2-Full; negative against the recorded reference in this single run |
 | Hypothesis | A supervised contrastive objective over support and query video embeddings in each training episode will pull same-action representations together and separate different-action representations, complementing the existing episode matcher and class-level CE. |
 | Base / branch | Local `main_old` at `6dc146a`; `codex/main-old-episode-representation-separation` |
 | Changed files | `models/base/adapter.py`, `runs/train_net_few_shot.py`, dedicated SSv2 config, implementation notes |
 | Config | `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION.yaml` |
 | Output | `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION` |
-| Training protocol | Keep the existing 30,000-task SSv2-Full `TASK_MATCH + MULTI_VELOCITY` training setup and normal training-time validation; add the weighted episode supervised-contrastive loss. Disable the separate final test for this first run; run it only after inspecting training results. |
-| Result | Pending. No train/test run was started in this implementation turn. |
+| Training protocol | SSv2-Full, seed 18, 5-way/1-shot training, 1 query/class, 30,000 tasks, validation every 10,000 tasks; loss weight 0.1, temperature 0.07. Test episode seed 2026, 10,000 episodes per shot, best checkpoint selected by training-time validation. |
+| Result | Train validation 60.142 / 65.848 / 66.466 at 10k / 20k / 30k tasks. Test 1-shot/5-shot 66.412 / 81.316. Against the recorded reference 67.426 / 82.338, deltas are -1.014 / -1.022 percentage points. Negative for this run. |
+| Artifacts | `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION/train.log`, `test.log` |
+| Run history | `train.log` contains an earlier run with evaluations at 10k/20k (58.392 / 65.840), followed by a fresh run (`AUTO_RESUME=false`) that completed 30k tasks. The metrics above use the complete run. |
+| Protocol caveat | `train_net_few_shot.py` builds the training-time validation loader with split `test`, and `few_shot_dataset.py` maps every non-train split to `test_few_shot.txt`. Thus the best checkpoint was selected using test-list episodes, so the test scores are not an independent held-out estimate. The recorded reference used the same legacy route, which permits a same-protocol comparison but does not remove the leakage. |
+| Test metric mapping | The two test invocations follow `TEST.SHOT: [1, 5]`, so their scores map in order to 1-shot and 5-shot. The config dump prints the original top-level `SUPPORT_SHOT` value for both invocations because `Config.dump()` serializes the original dictionary, while the launcher sets the runtime attribute for each run. |
 
 ## Required record for the next innovation
 

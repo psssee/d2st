@@ -1,6 +1,7 @@
 # D2ST Innovation History
 
-Last audited: 2026-12-08. Scope: all local and `origin/*` refs after
+Last full branch audit: 2026-12-07. Experiment ledger updated: 2026-12-08.
+Scope: all local and `origin/*` refs after
 `git fetch origin`, with `main_old` as the clean experiment base. This ledger
 must be read before proposing a new direction and updated before/after every
 new innovation.

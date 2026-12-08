@@ -1,0 +1,1411 @@
+[12/07 20:12:10][INFO] train_net_few_shot:  362: Train with config:
+[12/07 20:12:10][INFO] train_net_few_shot:  363: {
+  "TASK_TYPE": "few_shot_action",
+  "PRETRAIN": {
+    "ENABLE": false
+  },
+  "LOCALIZATION": {
+    "ENABLE": false
+  },
+  "TRAIN": {
+    "ENABLE": true,
+    "DATASET": "SSv2-Full",
+    "BATCH_SIZE": 1,
+    "LOG_FILE": "train.log",
+    "EVAL_PERIOD": 2,
+    "NUM_FOLDS": 1,
+    "AUTO_RESUME": false,
+    "CHECKPOINT_PERIOD": 10,
+    "CHECKPOINT_FILE_PATH": "",
+    "CHECKPOINT_TYPE": "pytorch",
+    "CHECKPOINT_INFLATE": false,
+    "CHECKPOINT_PRE_PROCESS": {
+      "ENABLE": false
+    },
+    "FINE_TUNE": true,
+    "ONLY_LINEAR": false,
+    "LR_REDUCE": false,
+    "TRAIN_VAL_COMBINE": false,
+    "LOSS_FUNC": "cross_entropy",
+    "USE_CLASSIFICATION_VALUE": 2.0,
+    "EPISODE_REPRESENTATION_LOSS": 0.1,
+    "EPISODE_REPRESENTATION_TEMPERATURE": 0.07,
+    "GRADIENT_CHECKPOINT": true,
+    "NUM_CLASS": 64,
+    "META_BATCH": true,
+    "WAY": 5,
+    "SHOT": 1,
+    "QUERY_PER_CLASS": 1,
+    "QUERY_PER_CLASS_TEST": 1,
+    "NUM_TRAIN_TASKS": 30000,
+    "NUM_TEST_TASKS": 10000,
+    "VAL_FRE_ITER": 10000,
+    "BATCH_SIZE_PER_TASK": 4,
+    "NORMALIZE_ACCUMULATED_GRADIENTS": false
+  },
+  "TEST": {
+    "ENABLE": false,
+    "DATASET": "SSv2-Full",
+    "BATCH_SIZE": 1,
+    "NUM_SPATIAL_CROPS": 1,
+    "SPATIAL_CROPS": "cctltr",
+    "NUM_ENSEMBLE_VIEWS": 1,
+    "LOG_FILE": "test.log",
+    "CHECKPOINT_FILE_PATH": "",
+    "CHECKPOINT_TYPE": "pytorch",
+    "AUTOMATIC_MULTI_SCALE_TEST": false,
+    "TEST_SET": "val",
+    "UPLOAD_CLASSIFIER_RESULTS": true,
+    "SHOT": [
+      1,
+      5
+    ],
+    "EPISODE_SEED": 2026
+  },
+  "VISUALIZATION": {
+    "ENABLE": false,
+    "NAME": "",
+    "FEATURE_MAPS": {
+      "ENABLE": false,
+      "BASE_OUTPUT_DIR": ""
+    }
+  },
+  "SUBMISSION": {
+    "ENABLE": false,
+    "SAVE_RESULTS_PATH": "test.json"
+  },
+  "DATA": {
+    "DATA_ROOT_DIR": "/mnt/data/yanyi2025/lrc/action_data/ssv2/videos/videos/",
+    "ANNO_DIR": "config/ssv2_full/",
+    "NUM_INPUT_FRAMES": 8,
+    "NUM_INPUT_CHANNELS": 2304,
+    "SAMPLING_MODE": "interval_based",
+    "SAMPLING_RATE": 50,
+    "TRAIN_JITTER_SCALES": [
+      256,
+      256
+    ],
+    "TRAIN_CROP_SIZE": 224,
+    "TEST_SCALE": 256,
+    "TEST_CROP_SIZE": 224,
+    "MEAN": [
+      0.48145466,
+      0.4578275,
+      0.40821073
+    ],
+    "STD": [
+      0.26862954,
+      0.26130258,
+      0.27577711
+    ],
+    "MULTI_LABEL": false,
+    "ENSEMBLE_METHOD": "sum",
+    "TARGET_FPS": 12,
+    "MINUS_INTERVAL": false,
+    "FPS": 12,
+    "NORM_FEATURE": false,
+    "USE_AUG_FEATURE": false,
+    "AUG": false,
+    "LOAD_PROPS": false,
+    "TEMPORAL_SCALE": 256,
+    "LABELS_TYPE": "cls",
+    "LOAD_TYPE": "pickle",
+    "DOWNLOAD_FEATURE": true,
+    "VIDEO_EXT": ".webm",
+    "SAMPLING_UNIFORM": false,
+    "TEST_CENTER_CROP": true,
+    "CLIP_INTERVAL": 8
+  },
+  "MODEL": {
+    "NAME": "BaseVideoModel",
+    "EMA": {
+      "ENABLE": false,
+      "DECAY": 0.99996
+    }
+  },
+  "VIDEO": {
+    "BACKBONE": {
+      "DEPTH": null,
+      "META_ARCH": "Identity",
+      "NUM_FILTERS": null,
+      "NUM_INPUT_CHANNELS": 3,
+      "NUM_OUT_FEATURES": null,
+      "KERNEL_SIZE": null,
+      "DOWNSAMPLING": null,
+      "DOWNSAMPLING_TEMPORAL": null,
+      "NUM_STREAMS": 1,
+      "EXPANSION_RATIO": 2,
+      "BRANCH": {
+        "NAME": null
+      },
+      "STEM": {
+        "NAME": null
+      },
+      "NONLOCAL": {
+        "ENABLE": false,
+        "STAGES": [
+          5
+        ],
+        "MASK_ENABLE": false
+      },
+      "INITIALIZATION": null
+    },
+    "HEAD": {
+      "NAME": "BaseTemporalClassifier",
+      "ACTIVATION": "softmax",
+      "DROPOUT_RATE": 0.0,
+      "NUM_CLASSES": 200
+    }
+  },
+  "OPTIMIZER": {
+    "ADJUST_LR": false,
+    "BASE_LR": 0.002,
+    "LR_POLICY": "cosine",
+    "MAX_EPOCH": 300,
+    "MOMENTUM": 0.9,
+    "WEIGHT_DECAY": "1e-3",
+    "WARMUP_EPOCHS": 10,
+    "WARMUP_START_LR": 0.0002,
+    "OPTIM_METHOD": "adam",
+    "DAMPENING": 0.0,
+    "NESTEROV": true
+  },
+  "BN": {
+    "WB_LOCK": false,
+    "FREEZE": false,
+    "WEIGHT_DECAY": 0.0,
+    "MOMENTUM": 0.1,
+    "EPS": "1e-3",
+    "SYNC": false
+  },
+  "DATA_LOADER": {
+    "NUM_WORKERS": 8,
+    "PIN_MEMORY": true,
+    "ENABLE_MULTI_THREAD_DECODE": true,
+    "COLLATE_FN": null
+  },
+  "NUM_GPUS": 1,
+  "SHARD_ID": 0,
+  "NUM_SHARDS": 1,
+  "RANDOM_SEED": 18,
+  "OUTPUT_DIR": "output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION",
+  "OUTPUT_CFG_FILE": "configuration.log",
+  "LOG_PERIOD": 200,
+  "DIST_BACKEND": "nccl",
+  "LOG_MODEL_INFO": false,
+  "LOG_CONFIG_INFO": true,
+  "OSS": {
+    "ENABLE": false,
+    "KEY": null,
+    "SECRET": null,
+    "ENDPOINT": null,
+    "CHECKPOINT_OUTPUT_PATH": null,
+    "SECONDARY_DATA_OSS": {
+      "ENABLE": false,
+      "KEY": null,
+      "SECRET": null,
+      "ENDPOINT": null,
+      "BUCKETS": [
+        ""
+      ]
+    }
+  },
+  "AUGMENTATION": {
+    "COLOR_AUG": false,
+    "BRIGHTNESS": 0.5,
+    "CONTRAST": 0.5,
+    "SATURATION": 0.5,
+    "HUE": 0.25,
+    "GRAYSCALE": 0.3,
+    "CONSISTENT": true,
+    "SHUFFLE": true,
+    "GRAY_FIRST": true,
+    "RATIO": [
+      0.857142857142857,
+      1.1666666666666667
+    ],
+    "USE_GPU": false,
+    "MIXUP": {
+      "ENABLE": false,
+      "ALPHA": 0.0,
+      "PROB": 1.0,
+      "MODE": "batch",
+      "SWITCH_PROB": 0.5
+    },
+    "CUTMIX": {
+      "ENABLE": false,
+      "ALPHA": 0.0,
+      "MINMAX": null
+    },
+    "RANDOM_ERASING": {
+      "ENABLE": false,
+      "PROB": 0.25,
+      "MODE": "const",
+      "COUNT": [
+        1,
+        1
+      ],
+      "NUM_SPLITS": 0,
+      "AREA_RANGE": [
+        0.02,
+        0.33
+      ],
+      "MIN_ASPECT": 0.3
+    },
+    "LABEL_SMOOTHING": 0.0,
+    "SSV2_FLIP": false,
+    "IS_SPLIT": false,
+    "NO_RANDOM_ERASE": true,
+    "SUPPORT_QUERY_DIFF": true
+  },
+  "PAI": false,
+  "USE_MULTISEG_VAL_DIST": false,
+  "DETECTION": {
+    "ENABLE": false
+  },
+  "TENSORBOARD": {
+    "ENABLE": false
+  },
+  "SOLVER": {
+    "BASE_LR": 0.001,
+    "LR_POLICY": "steps_with_relative_lrs",
+    "MAX_EPOCH": 10,
+    "MOMENTUM": 0.9,
+    "WEIGHT_DECAY": "5e-4",
+    "WARMUP_EPOCHS": 1,
+    "WARMUP_START_LR": 0.0002,
+    "OPTIM_METHOD": "adam",
+    "DAMPENING": 0.0,
+    "NESTEROV": true,
+    "STEPS_ITER": 3000,
+    "STEPS": [
+      0,
+      4,
+      6,
+      8
+    ],
+    "LRS": [
+      1,
+      0.5,
+      0.1,
+      0.05
+    ]
+  },
+  "PRE_DOWNLOAD": {
+    "ENABLE": false
+  },
+  "SUPPORT_SHOT": 1,
+  "TASK_MATCH": {
+    "ENABLE": true,
+    "HIDDEN_RATIO": 0.25,
+    "DROPOUT": 0.1,
+    "TEMPERATURE": 1.0,
+    "DISTANCE_SCALE": 16.0,
+    "ALPHA_INIT": -4.0,
+    "USE_FOCUS_FEATURES": false
+  },
+  "MULTI_VELOCITY": {
+    "ENABLE": true,
+    "VELOCITIES": [
+      1,
+      2
+    ],
+    "HIDDEN_RATIO": 0.25,
+    "DROPOUT": 0.1,
+    "DISTANCE_SCALE": 16.0,
+    "OTAM_LAMBDA": 0.5,
+    "ALPHA_INIT": -4.0
+  },
+  "ADAPTER": {
+    "NAME": "ViT_CLIP",
+    "PRETRAINED": "ViT-B/16",
+    "WIDTH": 768,
+    "PATCH_SIZE": 16,
+    "LAYERS": 12,
+    "HEADS": 12,
+    "ADAPTER_SCALE": 0.25
+  },
+  "INIT_METHOD": "tcp://localhost:1111",
+  "CUDA_VISIBLE_DEVICES": "1"
+}
+
+[12/07 20:12:10][INFO] models.base.adapter: 1213: load model from: ViT-B/16
+[12/07 20:12:11][INFO] models.base.adapter: 1220: Missing keys: ['temporal_embedding', 'task_match_alpha', 'multi_velocity_alpha', 'transformer.resblocks.0.Adapter.down.weight', 'transformer.resblocks.0.Adapter.down.bias', 'transformer.resblocks.0.Adapter.pos_embed.weight', 'transformer.resblocks.0.Adapter.pos_embed.bias', 'transformer.resblocks.0.Adapter.s_ln.weight', 'transformer.resblocks.0.Adapter.s_ln.bias', 'transformer.resblocks.0.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.0.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.0.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.0.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.0.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.0.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.0.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.0.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.0.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.0.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.0.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.0.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.0.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.0.Adapter.t_ln.weight', 'transformer.resblocks.0.Adapter.t_ln.bias', 'transformer.resblocks.0.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.0.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.0.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.0.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.0.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.0.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.0.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.0.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.0.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.0.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.0.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.0.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.0.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.0.Adapter.up.weight', 'transformer.resblocks.0.Adapter.up.bias', 'transformer.resblocks.1.Adapter.down.weight', 'transformer.resblocks.1.Adapter.down.bias', 'transformer.resblocks.1.Adapter.pos_embed.weight', 'transformer.resblocks.1.Adapter.pos_embed.bias', 'transformer.resblocks.1.Adapter.s_ln.weight', 'transformer.resblocks.1.Adapter.s_ln.bias', 'transformer.resblocks.1.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.1.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.1.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.1.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.1.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.1.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.1.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.1.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.1.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.1.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.1.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.1.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.1.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.1.Adapter.t_ln.weight', 'transformer.resblocks.1.Adapter.t_ln.bias', 'transformer.resblocks.1.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.1.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.1.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.1.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.1.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.1.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.1.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.1.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.1.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.1.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.1.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.1.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.1.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.1.Adapter.up.weight', 'transformer.resblocks.1.Adapter.up.bias', 'transformer.resblocks.2.Adapter.down.weight', 'transformer.resblocks.2.Adapter.down.bias', 'transformer.resblocks.2.Adapter.pos_embed.weight', 'transformer.resblocks.2.Adapter.pos_embed.bias', 'transformer.resblocks.2.Adapter.s_ln.weight', 'transformer.resblocks.2.Adapter.s_ln.bias', 'transformer.resblocks.2.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.2.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.2.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.2.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.2.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.2.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.2.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.2.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.2.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.2.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.2.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.2.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.2.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.2.Adapter.t_ln.weight', 'transformer.resblocks.2.Adapter.t_ln.bias', 'transformer.resblocks.2.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.2.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.2.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.2.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.2.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.2.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.2.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.2.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.2.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.2.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.2.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.2.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.2.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.2.Adapter.up.weight', 'transformer.resblocks.2.Adapter.up.bias', 'transformer.resblocks.3.Adapter.down.weight', 'transformer.resblocks.3.Adapter.down.bias', 'transformer.resblocks.3.Adapter.pos_embed.weight', 'transformer.resblocks.3.Adapter.pos_embed.bias', 'transformer.resblocks.3.Adapter.s_ln.weight', 'transformer.resblocks.3.Adapter.s_ln.bias', 'transformer.resblocks.3.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.3.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.3.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.3.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.3.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.3.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.3.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.3.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.3.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.3.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.3.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.3.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.3.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.3.Adapter.t_ln.weight', 'transformer.resblocks.3.Adapter.t_ln.bias', 'transformer.resblocks.3.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.3.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.3.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.3.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.3.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.3.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.3.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.3.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.3.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.3.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.3.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.3.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.3.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.3.Adapter.up.weight', 'transformer.resblocks.3.Adapter.up.bias', 'transformer.resblocks.4.Adapter.down.weight', 'transformer.resblocks.4.Adapter.down.bias', 'transformer.resblocks.4.Adapter.pos_embed.weight', 'transformer.resblocks.4.Adapter.pos_embed.bias', 'transformer.resblocks.4.Adapter.s_ln.weight', 'transformer.resblocks.4.Adapter.s_ln.bias', 'transformer.resblocks.4.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.4.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.4.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.4.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.4.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.4.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.4.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.4.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.4.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.4.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.4.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.4.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.4.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.4.Adapter.t_ln.weight', 'transformer.resblocks.4.Adapter.t_ln.bias', 'transformer.resblocks.4.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.4.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.4.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.4.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.4.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.4.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.4.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.4.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.4.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.4.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.4.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.4.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.4.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.4.Adapter.up.weight', 'transformer.resblocks.4.Adapter.up.bias', 'transformer.resblocks.5.Adapter.down.weight', 'transformer.resblocks.5.Adapter.down.bias', 'transformer.resblocks.5.Adapter.pos_embed.weight', 'transformer.resblocks.5.Adapter.pos_embed.bias', 'transformer.resblocks.5.Adapter.s_ln.weight', 'transformer.resblocks.5.Adapter.s_ln.bias', 'transformer.resblocks.5.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.5.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.5.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.5.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.5.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.5.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.5.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.5.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.5.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.5.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.5.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.5.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.5.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.5.Adapter.t_ln.weight', 'transformer.resblocks.5.Adapter.t_ln.bias', 'transformer.resblocks.5.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.5.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.5.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.5.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.5.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.5.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.5.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.5.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.5.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.5.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.5.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.5.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.5.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.5.Adapter.up.weight', 'transformer.resblocks.5.Adapter.up.bias', 'transformer.resblocks.6.Adapter.down.weight', 'transformer.resblocks.6.Adapter.down.bias', 'transformer.resblocks.6.Adapter.pos_embed.weight', 'transformer.resblocks.6.Adapter.pos_embed.bias', 'transformer.resblocks.6.Adapter.s_ln.weight', 'transformer.resblocks.6.Adapter.s_ln.bias', 'transformer.resblocks.6.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.6.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.6.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.6.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.6.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.6.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.6.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.6.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.6.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.6.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.6.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.6.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.6.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.6.Adapter.t_ln.weight', 'transformer.resblocks.6.Adapter.t_ln.bias', 'transformer.resblocks.6.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.6.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.6.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.6.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.6.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.6.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.6.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.6.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.6.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.6.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.6.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.6.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.6.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.6.Adapter.up.weight', 'transformer.resblocks.6.Adapter.up.bias', 'transformer.resblocks.7.Adapter.down.weight', 'transformer.resblocks.7.Adapter.down.bias', 'transformer.resblocks.7.Adapter.pos_embed.weight', 'transformer.resblocks.7.Adapter.pos_embed.bias', 'transformer.resblocks.7.Adapter.s_ln.weight', 'transformer.resblocks.7.Adapter.s_ln.bias', 'transformer.resblocks.7.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.7.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.7.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.7.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.7.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.7.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.7.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.7.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.7.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.7.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.7.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.7.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.7.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.7.Adapter.t_ln.weight', 'transformer.resblocks.7.Adapter.t_ln.bias', 'transformer.resblocks.7.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.7.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.7.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.7.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.7.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.7.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.7.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.7.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.7.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.7.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.7.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.7.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.7.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.7.Adapter.up.weight', 'transformer.resblocks.7.Adapter.up.bias', 'transformer.resblocks.8.Adapter.down.weight', 'transformer.resblocks.8.Adapter.down.bias', 'transformer.resblocks.8.Adapter.pos_embed.weight', 'transformer.resblocks.8.Adapter.pos_embed.bias', 'transformer.resblocks.8.Adapter.s_ln.weight', 'transformer.resblocks.8.Adapter.s_ln.bias', 'transformer.resblocks.8.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.8.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.8.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.8.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.8.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.8.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.8.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.8.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.8.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.8.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.8.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.8.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.8.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.8.Adapter.t_ln.weight', 'transformer.resblocks.8.Adapter.t_ln.bias', 'transformer.resblocks.8.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.8.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.8.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.8.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.8.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.8.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.8.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.8.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.8.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.8.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.8.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.8.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.8.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.8.Adapter.up.weight', 'transformer.resblocks.8.Adapter.up.bias', 'transformer.resblocks.9.Adapter.down.weight', 'transformer.resblocks.9.Adapter.down.bias', 'transformer.resblocks.9.Adapter.pos_embed.weight', 'transformer.resblocks.9.Adapter.pos_embed.bias', 'transformer.resblocks.9.Adapter.s_ln.weight', 'transformer.resblocks.9.Adapter.s_ln.bias', 'transformer.resblocks.9.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.9.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.9.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.9.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.9.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.9.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.9.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.9.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.9.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.9.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.9.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.9.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.9.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.9.Adapter.t_ln.weight', 'transformer.resblocks.9.Adapter.t_ln.bias', 'transformer.resblocks.9.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.9.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.9.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.9.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.9.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.9.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.9.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.9.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.9.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.9.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.9.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.9.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.9.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.9.Adapter.up.weight', 'transformer.resblocks.9.Adapter.up.bias', 'transformer.resblocks.10.Adapter.down.weight', 'transformer.resblocks.10.Adapter.down.bias', 'transformer.resblocks.10.Adapter.pos_embed.weight', 'transformer.resblocks.10.Adapter.pos_embed.bias', 'transformer.resblocks.10.Adapter.s_ln.weight', 'transformer.resblocks.10.Adapter.s_ln.bias', 'transformer.resblocks.10.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.10.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.10.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.10.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.10.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.10.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.10.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.10.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.10.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.10.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.10.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.10.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.10.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.10.Adapter.t_ln.weight', 'transformer.resblocks.10.Adapter.t_ln.bias', 'transformer.resblocks.10.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.10.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.10.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.10.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.10.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.10.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.10.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.10.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.10.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.10.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.10.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.10.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.10.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.10.Adapter.up.weight', 'transformer.resblocks.10.Adapter.up.bias', 'transformer.resblocks.11.Adapter.down.weight', 'transformer.resblocks.11.Adapter.down.bias', 'transformer.resblocks.11.Adapter.pos_embed.weight', 'transformer.resblocks.11.Adapter.pos_embed.bias', 'transformer.resblocks.11.Adapter.s_ln.weight', 'transformer.resblocks.11.Adapter.s_ln.bias', 'transformer.resblocks.11.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.11.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.11.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.11.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.11.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.11.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.11.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.11.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.11.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.11.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.11.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.11.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.11.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.11.Adapter.t_ln.weight', 'transformer.resblocks.11.Adapter.t_ln.bias', 'transformer.resblocks.11.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.11.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.11.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.11.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.11.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.11.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.11.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.11.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.11.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.11.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.11.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.11.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.11.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.11.Adapter.up.weight', 'transformer.resblocks.11.Adapter.up.bias', 'classification_layer.weight', 'classification_layer.bias', 'task_matcher.context_norm.weight', 'task_matcher.context_norm.bias', 'task_matcher.generator.0.weight', 'task_matcher.generator.0.bias', 'task_matcher.generator.3.weight', 'task_matcher.generator.3.bias', 'multi_velocity_matcher.velocity_logits', 'multi_velocity_matcher.motion_norm.weight', 'multi_velocity_matcher.motion_norm.bias', 'multi_velocity_matcher.motion_projection.0.weight', 'multi_velocity_matcher.motion_projection.0.bias', 'multi_velocity_matcher.motion_projection.3.weight', 'multi_velocity_matcher.motion_projection.3.bias']
+[12/07 20:12:11][INFO] models.base.adapter: 1221: Unexpected keys: []
+[12/07 20:12:11][INFO] models.base.adapter: 1222: => loaded successfully 'ViT-B/16'
+[12/07 20:12:11][INFO] models.base.adapter: 1229: init:  transformer.resblocks.0.Adapter.up
+[12/07 20:12:11][INFO] models.base.adapter: 1229: init:  transformer.resblocks.1.Adapter.up
+[12/07 20:12:11][INFO] models.base.adapter: 1229: init:  transformer.resblocks.2.Adapter.up
+[12/07 20:12:11][INFO] models.base.adapter: 1229: init:  transformer.resblocks.3.Adapter.up
+[12/07 20:12:11][INFO] models.base.adapter: 1229: init:  transformer.resblocks.4.Adapter.up
+[12/07 20:12:11][INFO] models.base.adapter: 1229: init:  transformer.resblocks.5.Adapter.up
+[12/07 20:12:11][INFO] models.base.adapter: 1229: init:  transformer.resblocks.6.Adapter.up
+[12/07 20:12:11][INFO] models.base.adapter: 1229: init:  transformer.resblocks.7.Adapter.up
+[12/07 20:12:11][INFO] models.base.adapter: 1229: init:  transformer.resblocks.8.Adapter.up
+[12/07 20:12:11][INFO] models.base.adapter: 1229: init:  transformer.resblocks.9.Adapter.up
+[12/07 20:12:11][INFO] models.base.adapter: 1229: init:  transformer.resblocks.10.Adapter.up
+[12/07 20:12:11][INFO] models.base.adapter: 1229: init:  transformer.resblocks.11.Adapter.up
+[12/07 20:12:11][INFO] train_net_few_shot:  367: Model:
+BaseVideoModel(
+  (model): ViT_CLIP(
+    (conv1): Conv2d(3, 768, kernel_size=(16, 16), stride=(16, 16), bias=False)
+    (ln_pre): LayerNorm((768,), eps=1e-05, elementwise_affine=True, bias=True)
+    (transformer): Transformer(
+      (resblocks): ModuleList(
+        (0-11): 12 x ResidualAttentionBlock(
+          (ln_1): LayerNorm((768,), eps=1e-05, elementwise_affine=True, bias=True)
+          (attn): MultiheadAttention(
+            (out_proj): NonDynamicallyQuantizableLinear(in_features=768, out_features=768, bias=True)
+          )
+          (ln_2): LayerNorm((768,), eps=1e-05, elementwise_affine=True, bias=True)
+          (mlp): Sequential(
+            (c_fc): Linear(in_features=768, out_features=3072, bias=True)
+            (gelu): QuickGELU()
+            (c_proj): Linear(in_features=3072, out_features=768, bias=True)
+          )
+          (Adapter): ViT_D2ST_Adapter(
+            (down): Linear(in_features=768, out_features=192, bias=True)
+            (gelu1): GELU(approximate='none')
+            (pos_embed): Conv3d(192, 192, kernel_size=(3, 3, 3), stride=(1, 1, 1), padding=(1, 1, 1), groups=192)
+            (s_ln): LayerNorm((192,), eps=1e-05, elementwise_affine=True, bias=True)
+            (s_attn): ViT_DeformAttention(
+              (conv_offset): Sequential(
+                (0): Conv3d(48, 48, kernel_size=(4, 5, 5), stride=(4, 3, 3), groups=48)
+                (1): LayerNormProxy(
+                  (norm): LayerNorm((48,), eps=1e-05, elementwise_affine=True, bias=True)
+                )
+                (2): GELU(approximate='none')
+                (3): Conv3d(48, 3, kernel_size=(1, 1, 1), stride=(1, 1, 1), bias=False)
+              )
+              (proj_q): Linear(in_features=192, out_features=192, bias=True)
+              (proj_k): Linear(in_features=192, out_features=192, bias=True)
+              (proj_v): Linear(in_features=192, out_features=192, bias=True)
+              (proj_out): Linear(in_features=192, out_features=192, bias=True)
+            )
+            (t_ln): LayerNorm((192,), eps=1e-05, elementwise_affine=True, bias=True)
+            (t_attn): ViT_DeformAttention(
+              (conv_offset): Sequential(
+                (0): Conv3d(48, 48, kernel_size=(1, 7, 7), stride=(1, 7, 7), groups=48)
+                (1): LayerNormProxy(
+                  (norm): LayerNorm((48,), eps=1e-05, elementwise_affine=True, bias=True)
+                )
+                (2): GELU(approximate='none')
+                (3): Conv3d(48, 3, kernel_size=(1, 1, 1), stride=(1, 1, 1), bias=False)
+              )
+              (proj_q): Linear(in_features=192, out_features=192, bias=True)
+              (proj_k): Linear(in_features=192, out_features=192, bias=True)
+              (proj_v): Linear(in_features=192, out_features=192, bias=True)
+              (proj_out): Linear(in_features=192, out_features=192, bias=True)
+            )
+            (gelu): GELU(approximate='none')
+            (up): Linear(in_features=192, out_features=768, bias=True)
+            (gelu2): GELU(approximate='none')
+          )
+        )
+      )
+    )
+    (ln_post): LayerNorm((768,), eps=1e-05, elementwise_affine=True, bias=True)
+    (classification_layer): Linear(in_features=768, out_features=64, bias=True)
+    (task_matcher): D2STTaskAwareMatcher(
+      (context_norm): LayerNorm((768,), eps=1e-05, elementwise_affine=True, bias=True)
+      (generator): Sequential(
+        (0): Linear(in_features=768, out_features=192, bias=True)
+        (1): GELU(approximate='none')
+        (2): Dropout(p=0.1, inplace=False)
+        (3): Linear(in_features=192, out_features=64, bias=True)
+      )
+    )
+    (multi_velocity_matcher): D2STMultiVelocityMatcher(
+      (motion_norm): LayerNorm((768,), eps=1e-05, elementwise_affine=True, bias=True)
+      (motion_projection): Sequential(
+        (0): Linear(in_features=768, out_features=192, bias=True)
+        (1): GELU(approximate='none')
+        (2): Dropout(p=0.1, inplace=False)
+        (3): Linear(in_features=192, out_features=768, bias=True)
+      )
+    )
+  )
+)
+[12/07 20:12:11][INFO] models.utils.optimizer:   82: Optimized parameters constructed. Parameters without weight decay: []
+[12/07 20:12:11][INFO] datasets.base.few_shot_dataset:   97: Reading video list from file: train_few_shot.txt
+[12/07 20:12:11][INFO] datasets.base.few_shot_dataset:  127: Loading SSv2-Full dataset list for split 'train'...
+[12/07 20:12:11][INFO] datasets.base.few_shot_dataset:   47: loaded 67012 videos from train dataset: SSv2-Full !
+[12/07 20:12:11][INFO] datasets.base.few_shot_dataset:  153: Dataset SSv2-Full split train loaded. Length 67012.
+[12/07 20:12:11][INFO] datasets.base.few_shot_dataset:   97: Reading video list from file: test_few_shot.txt
+[12/07 20:12:11][INFO] datasets.base.few_shot_dataset:  127: Loading SSv2-Full dataset list for split 'test'...
+[12/07 20:12:11][INFO] datasets.base.few_shot_dataset:   47: loaded 2856 videos from test dataset: SSv2-Full !
+[12/07 20:12:11][INFO] datasets.base.few_shot_dataset:  153: Dataset SSv2-Full split test loaded. Length 2856.
+[12/07 20:12:11][INFO] train_net_few_shot:  389: Start epoch: 1
+[12/07 20:12:11][INFO] train_net_few_shot:  422: Number of total parameters: 93588036, tunable parameters: 7790916
+[12/07 20:12:11][INFO] train_net_few_shot:  134: Norm training: True
+[12/07 20:12:11][INFO] train_net_few_shot:  152: Gradient accumulation: steps=4, normalize=False
+[12/07 20:13:37][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "200/30000", "loss": 10.116775, "lr": 0.000253, "top1_acc": 34.399999}
+[12/07 20:15:01][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "400/30000", "loss": 9.553781, "lr": 0.000306, "top1_acc": 39.600000}
+[12/07 20:16:24][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "600/30000", "loss": 8.539669, "lr": 0.000360, "top1_acc": 46.700000}
+[12/07 20:17:48][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "800/30000", "loss": 7.609992, "lr": 0.000413, "top1_acc": 53.200000}
+[12/07 20:19:11][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "1000/30000", "loss": 7.142763, "lr": 0.000466, "top1_acc": 51.600000}
+[12/07 20:20:35][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "1200/30000", "loss": 6.713352, "lr": 0.000520, "top1_acc": 54.000001}
+[12/07 20:21:58][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "1400/30000", "loss": 6.408789, "lr": 0.000573, "top1_acc": 58.200001}
+[12/07 20:23:22][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "1600/30000", "loss": 6.146586, "lr": 0.000626, "top1_acc": 58.600001}
+[12/07 20:24:45][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "1800/30000", "loss": 5.705973, "lr": 0.000680, "top1_acc": 57.800001}
+[12/07 20:26:09][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "2000/30000", "loss": 5.337695, "lr": 0.000733, "top1_acc": 64.000001}
+[12/07 20:27:32][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "2200/30000", "loss": 5.605471, "lr": 0.000786, "top1_acc": 62.800001}
+[12/07 20:28:56][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "2400/30000", "loss": 5.300692, "lr": 0.000840, "top1_acc": 62.900001}
+[12/07 20:30:19][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "2600/30000", "loss": 5.515457, "lr": 0.000893, "top1_acc": 62.600001}
+[12/07 20:31:43][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "2800/30000", "loss": 5.234711, "lr": 0.000946, "top1_acc": 60.700001}
+[12/07 20:33:06][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "3000/30000", "loss": 4.967400, "lr": 0.001000, "top1_acc": 65.800001}
+[12/07 20:34:29][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "3200/30000", "loss": 4.674754, "lr": 0.001000, "top1_acc": 66.200001}
+[12/07 20:35:53][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "3400/30000", "loss": 4.516592, "lr": 0.001000, "top1_acc": 68.600001}
+[12/07 20:37:16][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "3600/30000", "loss": 4.431890, "lr": 0.001000, "top1_acc": 68.300001}
+[12/07 20:38:39][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "3800/30000", "loss": 4.562997, "lr": 0.001000, "top1_acc": 67.800001}
+[12/07 20:40:03][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "4000/30000", "loss": 4.270112, "lr": 0.001000, "top1_acc": 69.500001}
+[12/07 20:41:26][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "4200/30000", "loss": 4.312828, "lr": 0.001000, "top1_acc": 68.300001}
+[12/07 20:42:50][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "4400/30000", "loss": 4.242458, "lr": 0.001000, "top1_acc": 68.800001}
+[12/07 20:44:13][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "4600/30000", "loss": 4.182283, "lr": 0.001000, "top1_acc": 69.700001}
+[12/07 20:45:36][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "4800/30000", "loss": 4.170728, "lr": 0.001000, "top1_acc": 71.500002}
+[12/07 20:47:00][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "5000/30000", "loss": 4.150944, "lr": 0.001000, "top1_acc": 71.800001}
+[12/07 20:48:23][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "5200/30000", "loss": 3.953932, "lr": 0.001000, "top1_acc": 71.000002}
+[12/07 20:49:46][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "5400/30000", "loss": 3.737009, "lr": 0.001000, "top1_acc": 74.000001}
+[12/07 20:51:10][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "5600/30000", "loss": 3.744565, "lr": 0.001000, "top1_acc": 73.100001}
+[12/07 20:52:33][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "5800/30000", "loss": 3.788640, "lr": 0.001000, "top1_acc": 69.800001}
+[12/07 20:53:56][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "6000/30000", "loss": 3.494014, "lr": 0.001000, "top1_acc": 74.000001}
+[12/07 20:55:19][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "6200/30000", "loss": 3.474263, "lr": 0.001000, "top1_acc": 74.700002}
+[12/07 20:56:43][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "6400/30000", "loss": 3.510927, "lr": 0.001000, "top1_acc": 74.100001}
+[12/07 20:58:06][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "6600/30000", "loss": 3.568591, "lr": 0.001000, "top1_acc": 72.100001}
+[12/07 20:59:29][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "6800/30000", "loss": 3.192080, "lr": 0.001000, "top1_acc": 77.500001}
+[12/07 21:00:53][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "7000/30000", "loss": 3.143036, "lr": 0.001000, "top1_acc": 77.300002}
+[12/07 21:02:16][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "7200/30000", "loss": 3.497894, "lr": 0.001000, "top1_acc": 74.400001}
+[12/07 21:03:39][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "7400/30000", "loss": 3.059651, "lr": 0.001000, "top1_acc": 75.300002}
+[12/07 21:05:03][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "7600/30000", "loss": 3.295786, "lr": 0.001000, "top1_acc": 75.900001}
+[12/07 21:06:26][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "7800/30000", "loss": 3.350857, "lr": 0.001000, "top1_acc": 76.200001}
+[12/07 21:07:49][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "8000/30000", "loss": 3.068625, "lr": 0.001000, "top1_acc": 77.200001}
+[12/07 21:09:13][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "8200/30000", "loss": 2.891569, "lr": 0.001000, "top1_acc": 78.900001}
+[12/07 21:10:36][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "8400/30000", "loss": 2.990492, "lr": 0.001000, "top1_acc": 77.500001}
+[12/07 21:11:59][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "8600/30000", "loss": 3.201318, "lr": 0.001000, "top1_acc": 77.200001}
+[12/07 21:13:22][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "8800/30000", "loss": 2.938538, "lr": 0.001000, "top1_acc": 78.100002}
+[12/07 21:14:46][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "9000/30000", "loss": 2.914294, "lr": 0.001000, "top1_acc": 80.000002}
+[12/07 21:16:09][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "9200/30000", "loss": 2.806401, "lr": 0.001000, "top1_acc": 78.000001}
+[12/07 21:17:32][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "9400/30000", "loss": 2.475447, "lr": 0.001000, "top1_acc": 82.000001}
+[12/07 21:18:55][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "9600/30000", "loss": 2.833460, "lr": 0.001000, "top1_acc": 78.600001}
+[12/07 21:20:19][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "9800/30000", "loss": 2.467504, "lr": 0.001000, "top1_acc": 82.300001}
+[12/07 21:22:06][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "200/10000", "top1_acc": 58.000001}
+[12/07 21:22:30][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "400/10000", "top1_acc": 53.600001}
+[12/07 21:22:53][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "600/10000", "top1_acc": 56.600001}
+[12/07 21:23:17][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "800/10000", "top1_acc": 61.100001}
+[12/07 21:23:41][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1000/10000", "top1_acc": 58.800001}
+[12/07 21:24:04][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1200/10000", "top1_acc": 57.400001}
+[12/07 21:24:28][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1400/10000", "top1_acc": 59.200001}
+[12/07 21:24:52][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1600/10000", "top1_acc": 56.200000}
+[12/07 21:25:16][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1800/10000", "top1_acc": 58.500001}
+[12/07 21:25:39][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2000/10000", "top1_acc": 58.500001}
+[12/07 21:26:03][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2200/10000", "top1_acc": 56.200001}
+[12/07 21:26:27][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2400/10000", "top1_acc": 56.100001}
+[12/07 21:26:50][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2600/10000", "top1_acc": 56.200001}
+[12/07 21:27:14][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2800/10000", "top1_acc": 58.100001}
+[12/07 21:27:38][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3000/10000", "top1_acc": 58.300001}
+[12/07 21:28:02][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3200/10000", "top1_acc": 57.500001}
+[12/07 21:28:25][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3400/10000", "top1_acc": 58.800001}
+[12/07 21:28:49][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3600/10000", "top1_acc": 59.200001}
+[12/07 21:29:13][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3800/10000", "top1_acc": 56.500001}
+[12/07 21:29:37][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4000/10000", "top1_acc": 59.600001}
+[12/07 21:30:00][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4200/10000", "top1_acc": 58.800001}
+[12/07 21:30:24][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4400/10000", "top1_acc": 57.400001}
+[12/07 21:30:48][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4600/10000", "top1_acc": 59.500001}
+[12/07 21:31:11][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4800/10000", "top1_acc": 58.400001}
+[12/07 21:31:35][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5000/10000", "top1_acc": 60.000001}
+[12/07 21:31:59][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5200/10000", "top1_acc": 60.500001}
+[12/07 21:32:23][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5400/10000", "top1_acc": 57.800001}
+[12/07 21:32:46][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5600/10000", "top1_acc": 55.100000}
+[12/07 21:33:10][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5800/10000", "top1_acc": 58.800001}
+[12/07 21:33:34][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6000/10000", "top1_acc": 59.100001}
+[12/07 21:33:58][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6200/10000", "top1_acc": 59.400001}
+[12/07 21:34:21][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6400/10000", "top1_acc": 58.500001}
+[12/07 21:34:45][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6600/10000", "top1_acc": 57.500001}
+[12/07 21:35:09][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6800/10000", "top1_acc": 60.000001}
+[12/07 21:35:33][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7000/10000", "top1_acc": 58.700001}
+[12/07 21:35:56][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7200/10000", "top1_acc": 59.000001}
+[12/07 21:36:20][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7400/10000", "top1_acc": 60.500001}
+[12/07 21:36:44][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7600/10000", "top1_acc": 61.700001}
+[12/07 21:37:08][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7800/10000", "top1_acc": 54.600000}
+[12/07 21:37:31][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8000/10000", "top1_acc": 60.500001}
+[12/07 21:37:55][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8200/10000", "top1_acc": 59.900001}
+[12/07 21:38:19][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8400/10000", "top1_acc": 58.000001}
+[12/07 21:38:43][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8600/10000", "top1_acc": 57.800001}
+[12/07 21:39:07][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8800/10000", "top1_acc": 58.700001}
+[12/07 21:39:30][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9000/10000", "top1_acc": 58.100001}
+[12/07 21:39:54][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9200/10000", "top1_acc": 59.800001}
+[12/07 21:40:18][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9400/10000", "top1_acc": 59.800001}
+[12/07 21:40:42][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9600/10000", "top1_acc": 60.400001}
+[12/07 21:41:05][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9800/10000", "top1_acc": 57.300001}
+[12/07 21:41:29][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "10000/10000", "top1_acc": 59.600001}
+[12/07 21:41:29][INFO] utils.logging:   91: {"RAM": "11.17/125.63 GB", "_type": "val_epoch", "epoch": "1", "gpu_mem": "1.79 GB", "top1_acc": 58.392001}
+[12/07 21:41:29][INFO] train_net_few_shot:   88: Fusion weights: task_match=0.038862, multi_velocity=0.035326
+[12/07 21:41:29][INFO] train_net_few_shot:  108: Multi-velocity matcher: motion_delta=0.028256595134735107, velocity_weights=[0.3529871106147766, 0.6470129489898682], logit_delta=3.8497097492218018
+[12/07 21:41:30][INFO] train_net_few_shot:  190: New best validation accuracy: 58.3920; checkpoint=output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION/checkpoints/checkpoint_best.pyth
+[12/07 21:41:30][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "10000/30000", "loss": 2.679758, "lr": 0.001000, "top1_acc": 81.000001}
+[12/07 21:42:53][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "10200/30000", "loss": 2.711265, "lr": 0.001000, "top1_acc": 79.000001}
+[12/07 21:44:17][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "10400/30000", "loss": 2.693219, "lr": 0.001000, "top1_acc": 79.400001}
+[12/07 21:45:40][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "10600/30000", "loss": 2.616290, "lr": 0.001000, "top1_acc": 81.200001}
+[12/07 21:47:03][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "10800/30000", "loss": 2.514301, "lr": 0.001000, "top1_acc": 82.100001}
+[12/07 21:48:26][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "11000/30000", "loss": 2.461432, "lr": 0.001000, "top1_acc": 84.200001}
+[12/07 21:49:50][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "11200/30000", "loss": 2.497661, "lr": 0.001000, "top1_acc": 80.700001}
+[12/07 21:51:13][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "11400/30000", "loss": 2.477857, "lr": 0.001000, "top1_acc": 81.500001}
+[12/07 21:52:36][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "11600/30000", "loss": 2.277370, "lr": 0.001000, "top1_acc": 79.600001}
+[12/07 21:53:59][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "11800/30000", "loss": 2.361655, "lr": 0.001000, "top1_acc": 81.700001}
+[12/07 21:55:22][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "12000/30000", "loss": 2.286091, "lr": 0.001000, "top1_acc": 82.700001}
+[12/07 21:56:46][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "12200/30000", "loss": 2.144285, "lr": 0.000500, "top1_acc": 81.700001}
+[12/07 21:58:09][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "12400/30000", "loss": 1.929473, "lr": 0.000500, "top1_acc": 84.300001}
+[12/07 21:59:32][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "12600/30000", "loss": 1.966311, "lr": 0.000500, "top1_acc": 84.100001}
+[12/07 22:00:55][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "12800/30000", "loss": 1.818236, "lr": 0.000500, "top1_acc": 85.700001}
+[12/07 22:02:18][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "13000/30000", "loss": 1.795359, "lr": 0.000500, "top1_acc": 84.900001}
+[12/07 22:03:42][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "13200/30000", "loss": 1.818335, "lr": 0.000500, "top1_acc": 86.100001}
+[12/07 22:05:05][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "13400/30000", "loss": 1.890376, "lr": 0.000500, "top1_acc": 86.000001}
+[12/07 22:06:28][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "13600/30000", "loss": 1.740120, "lr": 0.000500, "top1_acc": 87.300001}
+[12/07 22:07:51][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "13800/30000", "loss": 1.728225, "lr": 0.000500, "top1_acc": 85.400001}
+[12/07 22:09:14][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "14000/30000", "loss": 1.805048, "lr": 0.000500, "top1_acc": 86.800001}
+[12/07 22:10:38][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "14200/30000", "loss": 1.631479, "lr": 0.000500, "top1_acc": 84.100001}
+[12/07 22:12:01][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "14400/30000", "loss": 1.752236, "lr": 0.000500, "top1_acc": 86.800001}
+[12/07 22:13:24][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "14600/30000", "loss": 1.737038, "lr": 0.000500, "top1_acc": 86.200001}
+[12/07 22:14:47][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "14800/30000", "loss": 1.559052, "lr": 0.000500, "top1_acc": 87.700001}
+[12/07 22:16:10][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "15000/30000", "loss": 1.599454, "lr": 0.000500, "top1_acc": 87.000001}
+[12/07 22:17:33][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "15200/30000", "loss": 1.585659, "lr": 0.000500, "top1_acc": 86.900001}
+[12/07 22:18:57][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "15400/30000", "loss": 1.553380, "lr": 0.000500, "top1_acc": 85.500001}
+[12/07 22:20:20][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "15600/30000", "loss": 1.644948, "lr": 0.000500, "top1_acc": 86.100001}
+[12/07 22:21:43][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "15800/30000", "loss": 1.550284, "lr": 0.000500, "top1_acc": 86.800001}
+[12/07 22:23:06][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "16000/30000", "loss": 1.325185, "lr": 0.000500, "top1_acc": 87.800001}
+[12/07 22:24:29][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "16200/30000", "loss": 1.505782, "lr": 0.000500, "top1_acc": 87.900001}
+[12/07 22:25:52][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "16400/30000", "loss": 1.415419, "lr": 0.000500, "top1_acc": 87.500001}
+[12/07 22:27:16][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "16600/30000", "loss": 1.540460, "lr": 0.000500, "top1_acc": 87.400001}
+[12/07 22:28:39][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "16800/30000", "loss": 1.439144, "lr": 0.000500, "top1_acc": 87.200001}
+[12/07 22:30:02][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "17000/30000", "loss": 1.343596, "lr": 0.000500, "top1_acc": 88.300001}
+[12/07 22:31:25][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "17200/30000", "loss": 1.462460, "lr": 0.000500, "top1_acc": 87.400001}
+[12/07 22:32:48][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "17400/30000", "loss": 1.569079, "lr": 0.000500, "top1_acc": 88.600001}
+[12/07 22:34:12][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "17600/30000", "loss": 1.586016, "lr": 0.000500, "top1_acc": 85.700001}
+[12/07 22:35:35][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "17800/30000", "loss": 1.334687, "lr": 0.000500, "top1_acc": 90.100001}
+[12/07 22:36:58][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "18000/30000", "loss": 1.502319, "lr": 0.000500, "top1_acc": 87.700001}
+[12/07 22:38:21][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "18200/30000", "loss": 1.419418, "lr": 0.000100, "top1_acc": 89.000001}
+[12/07 22:39:44][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "18400/30000", "loss": 1.245691, "lr": 0.000100, "top1_acc": 90.200001}
+[12/07 22:41:07][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "18600/30000", "loss": 1.176212, "lr": 0.000100, "top1_acc": 87.000001}
+[12/07 22:42:31][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "18800/30000", "loss": 1.258006, "lr": 0.000100, "top1_acc": 87.600001}
+[12/07 22:43:54][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "19000/30000", "loss": 1.113847, "lr": 0.000100, "top1_acc": 90.300001}
+[12/07 22:45:17][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "19200/30000", "loss": 1.031287, "lr": 0.000100, "top1_acc": 90.700001}
+[12/07 22:46:40][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "19400/30000", "loss": 1.129637, "lr": 0.000100, "top1_acc": 89.000001}
+[12/07 22:48:03][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "19600/30000", "loss": 1.093229, "lr": 0.000100, "top1_acc": 89.200001}
+[12/07 22:49:26][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "19800/30000", "loss": 1.079383, "lr": 0.000100, "top1_acc": 89.200001}
+[12/07 22:51:13][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "200/10000", "top1_acc": 64.700001}
+[12/07 22:51:37][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "400/10000", "top1_acc": 65.500001}
+[12/07 22:52:01][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "600/10000", "top1_acc": 64.500001}
+[12/07 22:52:24][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "800/10000", "top1_acc": 66.800001}
+[12/07 22:52:48][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1000/10000", "top1_acc": 65.700001}
+[12/07 22:53:12][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1200/10000", "top1_acc": 66.900001}
+[12/07 22:53:36][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1400/10000", "top1_acc": 65.300002}
+[12/07 22:53:59][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1600/10000", "top1_acc": 65.400001}
+[12/07 22:54:23][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1800/10000", "top1_acc": 67.600002}
+[12/07 22:54:47][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2000/10000", "top1_acc": 64.200001}
+[12/07 22:55:10][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2200/10000", "top1_acc": 64.500001}
+[12/07 22:55:34][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2400/10000", "top1_acc": 63.700001}
+[12/07 22:55:58][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2600/10000", "top1_acc": 63.600001}
+[12/07 22:56:21][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2800/10000", "top1_acc": 66.300001}
+[12/07 22:56:45][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3000/10000", "top1_acc": 65.400001}
+[12/07 22:57:09][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3200/10000", "top1_acc": 67.000001}
+[12/07 22:57:32][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3400/10000", "top1_acc": 68.600001}
+[12/07 22:57:56][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3600/10000", "top1_acc": 65.700001}
+[12/07 22:58:20][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3800/10000", "top1_acc": 67.300001}
+[12/07 22:58:44][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4000/10000", "top1_acc": 70.400001}
+[12/07 22:59:07][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4200/10000", "top1_acc": 67.100002}
+[12/07 22:59:31][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4400/10000", "top1_acc": 66.300001}
+[12/07 22:59:55][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4600/10000", "top1_acc": 68.200001}
+[12/07 23:00:19][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4800/10000", "top1_acc": 65.900001}
+[12/07 23:00:42][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5000/10000", "top1_acc": 65.000001}
+[12/07 23:01:06][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5200/10000", "top1_acc": 65.200002}
+[12/07 23:01:30][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5400/10000", "top1_acc": 64.200001}
+[12/07 23:01:54][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5600/10000", "top1_acc": 65.100001}
+[12/07 23:02:17][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5800/10000", "top1_acc": 66.300001}
+[12/07 23:02:41][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6000/10000", "top1_acc": 66.700001}
+[12/07 23:03:05][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6200/10000", "top1_acc": 65.900001}
+[12/07 23:03:29][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6400/10000", "top1_acc": 66.200001}
+[12/07 23:03:52][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6600/10000", "top1_acc": 66.300001}
+[12/07 23:04:16][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6800/10000", "top1_acc": 65.800001}
+[12/07 23:04:40][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7000/10000", "top1_acc": 65.400001}
+[12/07 23:05:04][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7200/10000", "top1_acc": 65.000001}
+[12/07 23:05:27][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7400/10000", "top1_acc": 65.000001}
+[12/07 23:05:51][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7600/10000", "top1_acc": 67.500001}
+[12/07 23:06:15][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7800/10000", "top1_acc": 62.500001}
+[12/07 23:06:39][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8000/10000", "top1_acc": 66.600001}
+[12/07 23:07:03][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8200/10000", "top1_acc": 65.100001}
+[12/07 23:07:26][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8400/10000", "top1_acc": 66.000001}
+[12/07 23:07:50][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8600/10000", "top1_acc": 65.200001}
+[12/07 23:08:14][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8800/10000", "top1_acc": 66.400001}
+[12/07 23:08:38][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9000/10000", "top1_acc": 66.000001}
+[12/07 23:09:02][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9200/10000", "top1_acc": 64.800001}
+[12/07 23:09:25][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9400/10000", "top1_acc": 68.000001}
+[12/07 23:09:49][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9600/10000", "top1_acc": 66.300001}
+[12/07 23:10:13][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9800/10000", "top1_acc": 63.600001}
+[12/07 23:10:37][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "10000/10000", "top1_acc": 65.300001}
+[12/07 23:10:37][INFO] utils.logging:   91: {"RAM": "11.52/125.63 GB", "_type": "val_epoch", "epoch": "2", "gpu_mem": "1.79 GB", "top1_acc": 65.840001}
+[12/07 23:10:37][INFO] train_net_few_shot:   88: Fusion weights: task_match=0.046933, multi_velocity=0.029180
+[12/07 23:10:37][INFO] train_net_few_shot:  108: Multi-velocity matcher: motion_delta=0.028118817135691643, velocity_weights=[0.4269144535064697, 0.573085606098175], logit_delta=4.526101589202881
+[12/07 23:10:39][INFO] train_net_few_shot:  190: New best validation accuracy: 65.8400; checkpoint=output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION/checkpoints/checkpoint_best.pyth
+[12/07 23:10:40][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "20000/30000", "loss": 1.079085, "lr": 0.000100, "top1_acc": 91.400001}
+[12/07 23:12:03][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "20200/30000", "loss": 1.208763, "lr": 0.000100, "top1_acc": 90.000001}
+[12/07 23:13:26][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "20400/30000", "loss": 1.010686, "lr": 0.000100, "top1_acc": 91.400001}
+[12/07 23:14:50][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "20600/30000", "loss": 1.207534, "lr": 0.000100, "top1_acc": 89.500001}
+[12/07 23:16:13][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "20800/30000", "loss": 1.080577, "lr": 0.000100, "top1_acc": 90.300001}
+[12/07 23:17:36][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "21000/30000", "loss": 1.127934, "lr": 0.000100, "top1_acc": 89.100001}
+[12/07 23:18:59][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "21200/30000", "loss": 1.060150, "lr": 0.000100, "top1_acc": 91.200001}
+[12/07 23:20:23][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "21400/30000", "loss": 0.943660, "lr": 0.000100, "top1_acc": 89.100001}
+[12/07 23:21:46][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "21600/30000", "loss": 0.955371, "lr": 0.000100, "top1_acc": 91.800001}
+[12/08 08:52:26][INFO] train_net_few_shot:  362: Train with config:
+[12/08 08:52:26][INFO] train_net_few_shot:  363: {
+  "TASK_TYPE": "few_shot_action",
+  "PRETRAIN": {
+    "ENABLE": false
+  },
+  "LOCALIZATION": {
+    "ENABLE": false
+  },
+  "TRAIN": {
+    "ENABLE": true,
+    "DATASET": "SSv2-Full",
+    "BATCH_SIZE": 1,
+    "LOG_FILE": "train.log",
+    "EVAL_PERIOD": 2,
+    "NUM_FOLDS": 1,
+    "AUTO_RESUME": false,
+    "CHECKPOINT_PERIOD": 10,
+    "CHECKPOINT_FILE_PATH": "",
+    "CHECKPOINT_TYPE": "pytorch",
+    "CHECKPOINT_INFLATE": false,
+    "CHECKPOINT_PRE_PROCESS": {
+      "ENABLE": false
+    },
+    "FINE_TUNE": true,
+    "ONLY_LINEAR": false,
+    "LR_REDUCE": false,
+    "TRAIN_VAL_COMBINE": false,
+    "LOSS_FUNC": "cross_entropy",
+    "USE_CLASSIFICATION_VALUE": 2.0,
+    "EPISODE_REPRESENTATION_LOSS": 0.1,
+    "EPISODE_REPRESENTATION_TEMPERATURE": 0.07,
+    "GRADIENT_CHECKPOINT": true,
+    "NUM_CLASS": 64,
+    "META_BATCH": true,
+    "WAY": 5,
+    "SHOT": 1,
+    "QUERY_PER_CLASS": 1,
+    "QUERY_PER_CLASS_TEST": 1,
+    "NUM_TRAIN_TASKS": 30000,
+    "NUM_TEST_TASKS": 10000,
+    "VAL_FRE_ITER": 10000,
+    "BATCH_SIZE_PER_TASK": 4,
+    "NORMALIZE_ACCUMULATED_GRADIENTS": false
+  },
+  "TEST": {
+    "ENABLE": false,
+    "DATASET": "SSv2-Full",
+    "BATCH_SIZE": 1,
+    "NUM_SPATIAL_CROPS": 1,
+    "SPATIAL_CROPS": "cctltr",
+    "NUM_ENSEMBLE_VIEWS": 1,
+    "LOG_FILE": "test.log",
+    "CHECKPOINT_FILE_PATH": "",
+    "CHECKPOINT_TYPE": "pytorch",
+    "AUTOMATIC_MULTI_SCALE_TEST": false,
+    "TEST_SET": "val",
+    "UPLOAD_CLASSIFIER_RESULTS": true,
+    "SHOT": [
+      1,
+      5
+    ],
+    "EPISODE_SEED": 2026
+  },
+  "VISUALIZATION": {
+    "ENABLE": false,
+    "NAME": "",
+    "FEATURE_MAPS": {
+      "ENABLE": false,
+      "BASE_OUTPUT_DIR": ""
+    }
+  },
+  "SUBMISSION": {
+    "ENABLE": false,
+    "SAVE_RESULTS_PATH": "test.json"
+  },
+  "DATA": {
+    "DATA_ROOT_DIR": "/mnt/data/yanyi2025/lrc/action_data/ssv2/videos/videos/",
+    "ANNO_DIR": "config/ssv2_full/",
+    "NUM_INPUT_FRAMES": 8,
+    "NUM_INPUT_CHANNELS": 2304,
+    "SAMPLING_MODE": "interval_based",
+    "SAMPLING_RATE": 50,
+    "TRAIN_JITTER_SCALES": [
+      256,
+      256
+    ],
+    "TRAIN_CROP_SIZE": 224,
+    "TEST_SCALE": 256,
+    "TEST_CROP_SIZE": 224,
+    "MEAN": [
+      0.48145466,
+      0.4578275,
+      0.40821073
+    ],
+    "STD": [
+      0.26862954,
+      0.26130258,
+      0.27577711
+    ],
+    "MULTI_LABEL": false,
+    "ENSEMBLE_METHOD": "sum",
+    "TARGET_FPS": 12,
+    "MINUS_INTERVAL": false,
+    "FPS": 12,
+    "NORM_FEATURE": false,
+    "USE_AUG_FEATURE": false,
+    "AUG": false,
+    "LOAD_PROPS": false,
+    "TEMPORAL_SCALE": 256,
+    "LABELS_TYPE": "cls",
+    "LOAD_TYPE": "pickle",
+    "DOWNLOAD_FEATURE": true,
+    "VIDEO_EXT": ".webm",
+    "SAMPLING_UNIFORM": false,
+    "TEST_CENTER_CROP": true,
+    "CLIP_INTERVAL": 8
+  },
+  "MODEL": {
+    "NAME": "BaseVideoModel",
+    "EMA": {
+      "ENABLE": false,
+      "DECAY": 0.99996
+    }
+  },
+  "VIDEO": {
+    "BACKBONE": {
+      "DEPTH": null,
+      "META_ARCH": "Identity",
+      "NUM_FILTERS": null,
+      "NUM_INPUT_CHANNELS": 3,
+      "NUM_OUT_FEATURES": null,
+      "KERNEL_SIZE": null,
+      "DOWNSAMPLING": null,
+      "DOWNSAMPLING_TEMPORAL": null,
+      "NUM_STREAMS": 1,
+      "EXPANSION_RATIO": 2,
+      "BRANCH": {
+        "NAME": null
+      },
+      "STEM": {
+        "NAME": null
+      },
+      "NONLOCAL": {
+        "ENABLE": false,
+        "STAGES": [
+          5
+        ],
+        "MASK_ENABLE": false
+      },
+      "INITIALIZATION": null
+    },
+    "HEAD": {
+      "NAME": "BaseTemporalClassifier",
+      "ACTIVATION": "softmax",
+      "DROPOUT_RATE": 0.0,
+      "NUM_CLASSES": 200
+    }
+  },
+  "OPTIMIZER": {
+    "ADJUST_LR": false,
+    "BASE_LR": 0.002,
+    "LR_POLICY": "cosine",
+    "MAX_EPOCH": 300,
+    "MOMENTUM": 0.9,
+    "WEIGHT_DECAY": "1e-3",
+    "WARMUP_EPOCHS": 10,
+    "WARMUP_START_LR": 0.0002,
+    "OPTIM_METHOD": "adam",
+    "DAMPENING": 0.0,
+    "NESTEROV": true
+  },
+  "BN": {
+    "WB_LOCK": false,
+    "FREEZE": false,
+    "WEIGHT_DECAY": 0.0,
+    "MOMENTUM": 0.1,
+    "EPS": "1e-3",
+    "SYNC": false
+  },
+  "DATA_LOADER": {
+    "NUM_WORKERS": 8,
+    "PIN_MEMORY": true,
+    "ENABLE_MULTI_THREAD_DECODE": true,
+    "COLLATE_FN": null
+  },
+  "NUM_GPUS": 1,
+  "SHARD_ID": 0,
+  "NUM_SHARDS": 1,
+  "RANDOM_SEED": 18,
+  "OUTPUT_DIR": "output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION",
+  "OUTPUT_CFG_FILE": "configuration.log",
+  "LOG_PERIOD": 200,
+  "DIST_BACKEND": "nccl",
+  "LOG_MODEL_INFO": false,
+  "LOG_CONFIG_INFO": true,
+  "OSS": {
+    "ENABLE": false,
+    "KEY": null,
+    "SECRET": null,
+    "ENDPOINT": null,
+    "CHECKPOINT_OUTPUT_PATH": null,
+    "SECONDARY_DATA_OSS": {
+      "ENABLE": false,
+      "KEY": null,
+      "SECRET": null,
+      "ENDPOINT": null,
+      "BUCKETS": [
+        ""
+      ]
+    }
+  },
+  "AUGMENTATION": {
+    "COLOR_AUG": false,
+    "BRIGHTNESS": 0.5,
+    "CONTRAST": 0.5,
+    "SATURATION": 0.5,
+    "HUE": 0.25,
+    "GRAYSCALE": 0.3,
+    "CONSISTENT": true,
+    "SHUFFLE": true,
+    "GRAY_FIRST": true,
+    "RATIO": [
+      0.857142857142857,
+      1.1666666666666667
+    ],
+    "USE_GPU": false,
+    "MIXUP": {
+      "ENABLE": false,
+      "ALPHA": 0.0,
+      "PROB": 1.0,
+      "MODE": "batch",
+      "SWITCH_PROB": 0.5
+    },
+    "CUTMIX": {
+      "ENABLE": false,
+      "ALPHA": 0.0,
+      "MINMAX": null
+    },
+    "RANDOM_ERASING": {
+      "ENABLE": false,
+      "PROB": 0.25,
+      "MODE": "const",
+      "COUNT": [
+        1,
+        1
+      ],
+      "NUM_SPLITS": 0,
+      "AREA_RANGE": [
+        0.02,
+        0.33
+      ],
+      "MIN_ASPECT": 0.3
+    },
+    "LABEL_SMOOTHING": 0.0,
+    "SSV2_FLIP": false,
+    "IS_SPLIT": false,
+    "NO_RANDOM_ERASE": true,
+    "SUPPORT_QUERY_DIFF": true
+  },
+  "PAI": false,
+  "USE_MULTISEG_VAL_DIST": false,
+  "DETECTION": {
+    "ENABLE": false
+  },
+  "TENSORBOARD": {
+    "ENABLE": false
+  },
+  "SOLVER": {
+    "BASE_LR": 0.001,
+    "LR_POLICY": "steps_with_relative_lrs",
+    "MAX_EPOCH": 10,
+    "MOMENTUM": 0.9,
+    "WEIGHT_DECAY": "5e-4",
+    "WARMUP_EPOCHS": 1,
+    "WARMUP_START_LR": 0.0002,
+    "OPTIM_METHOD": "adam",
+    "DAMPENING": 0.0,
+    "NESTEROV": true,
+    "STEPS_ITER": 3000,
+    "STEPS": [
+      0,
+      4,
+      6,
+      8
+    ],
+    "LRS": [
+      1,
+      0.5,
+      0.1,
+      0.05
+    ]
+  },
+  "PRE_DOWNLOAD": {
+    "ENABLE": false
+  },
+  "SUPPORT_SHOT": 1,
+  "TASK_MATCH": {
+    "ENABLE": true,
+    "HIDDEN_RATIO": 0.25,
+    "DROPOUT": 0.1,
+    "TEMPERATURE": 1.0,
+    "DISTANCE_SCALE": 16.0,
+    "ALPHA_INIT": -4.0,
+    "USE_FOCUS_FEATURES": false
+  },
+  "MULTI_VELOCITY": {
+    "ENABLE": true,
+    "VELOCITIES": [
+      1,
+      2
+    ],
+    "HIDDEN_RATIO": 0.25,
+    "DROPOUT": 0.1,
+    "DISTANCE_SCALE": 16.0,
+    "OTAM_LAMBDA": 0.5,
+    "ALPHA_INIT": -4.0
+  },
+  "ADAPTER": {
+    "NAME": "ViT_CLIP",
+    "PRETRAINED": "ViT-B/16",
+    "WIDTH": 768,
+    "PATCH_SIZE": 16,
+    "LAYERS": 12,
+    "HEADS": 12,
+    "ADAPTER_SCALE": 0.25
+  },
+  "INIT_METHOD": "tcp://localhost:1111",
+  "CUDA_VISIBLE_DEVICES": "1"
+}
+
+[12/08 08:52:26][INFO] models.base.adapter: 1213: load model from: ViT-B/16
+[12/08 08:52:27][INFO] models.base.adapter: 1220: Missing keys: ['temporal_embedding', 'task_match_alpha', 'multi_velocity_alpha', 'transformer.resblocks.0.Adapter.down.weight', 'transformer.resblocks.0.Adapter.down.bias', 'transformer.resblocks.0.Adapter.pos_embed.weight', 'transformer.resblocks.0.Adapter.pos_embed.bias', 'transformer.resblocks.0.Adapter.s_ln.weight', 'transformer.resblocks.0.Adapter.s_ln.bias', 'transformer.resblocks.0.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.0.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.0.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.0.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.0.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.0.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.0.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.0.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.0.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.0.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.0.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.0.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.0.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.0.Adapter.t_ln.weight', 'transformer.resblocks.0.Adapter.t_ln.bias', 'transformer.resblocks.0.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.0.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.0.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.0.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.0.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.0.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.0.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.0.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.0.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.0.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.0.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.0.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.0.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.0.Adapter.up.weight', 'transformer.resblocks.0.Adapter.up.bias', 'transformer.resblocks.1.Adapter.down.weight', 'transformer.resblocks.1.Adapter.down.bias', 'transformer.resblocks.1.Adapter.pos_embed.weight', 'transformer.resblocks.1.Adapter.pos_embed.bias', 'transformer.resblocks.1.Adapter.s_ln.weight', 'transformer.resblocks.1.Adapter.s_ln.bias', 'transformer.resblocks.1.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.1.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.1.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.1.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.1.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.1.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.1.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.1.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.1.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.1.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.1.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.1.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.1.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.1.Adapter.t_ln.weight', 'transformer.resblocks.1.Adapter.t_ln.bias', 'transformer.resblocks.1.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.1.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.1.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.1.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.1.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.1.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.1.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.1.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.1.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.1.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.1.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.1.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.1.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.1.Adapter.up.weight', 'transformer.resblocks.1.Adapter.up.bias', 'transformer.resblocks.2.Adapter.down.weight', 'transformer.resblocks.2.Adapter.down.bias', 'transformer.resblocks.2.Adapter.pos_embed.weight', 'transformer.resblocks.2.Adapter.pos_embed.bias', 'transformer.resblocks.2.Adapter.s_ln.weight', 'transformer.resblocks.2.Adapter.s_ln.bias', 'transformer.resblocks.2.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.2.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.2.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.2.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.2.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.2.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.2.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.2.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.2.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.2.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.2.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.2.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.2.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.2.Adapter.t_ln.weight', 'transformer.resblocks.2.Adapter.t_ln.bias', 'transformer.resblocks.2.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.2.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.2.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.2.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.2.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.2.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.2.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.2.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.2.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.2.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.2.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.2.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.2.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.2.Adapter.up.weight', 'transformer.resblocks.2.Adapter.up.bias', 'transformer.resblocks.3.Adapter.down.weight', 'transformer.resblocks.3.Adapter.down.bias', 'transformer.resblocks.3.Adapter.pos_embed.weight', 'transformer.resblocks.3.Adapter.pos_embed.bias', 'transformer.resblocks.3.Adapter.s_ln.weight', 'transformer.resblocks.3.Adapter.s_ln.bias', 'transformer.resblocks.3.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.3.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.3.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.3.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.3.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.3.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.3.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.3.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.3.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.3.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.3.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.3.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.3.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.3.Adapter.t_ln.weight', 'transformer.resblocks.3.Adapter.t_ln.bias', 'transformer.resblocks.3.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.3.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.3.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.3.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.3.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.3.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.3.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.3.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.3.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.3.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.3.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.3.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.3.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.3.Adapter.up.weight', 'transformer.resblocks.3.Adapter.up.bias', 'transformer.resblocks.4.Adapter.down.weight', 'transformer.resblocks.4.Adapter.down.bias', 'transformer.resblocks.4.Adapter.pos_embed.weight', 'transformer.resblocks.4.Adapter.pos_embed.bias', 'transformer.resblocks.4.Adapter.s_ln.weight', 'transformer.resblocks.4.Adapter.s_ln.bias', 'transformer.resblocks.4.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.4.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.4.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.4.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.4.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.4.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.4.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.4.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.4.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.4.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.4.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.4.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.4.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.4.Adapter.t_ln.weight', 'transformer.resblocks.4.Adapter.t_ln.bias', 'transformer.resblocks.4.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.4.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.4.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.4.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.4.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.4.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.4.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.4.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.4.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.4.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.4.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.4.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.4.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.4.Adapter.up.weight', 'transformer.resblocks.4.Adapter.up.bias', 'transformer.resblocks.5.Adapter.down.weight', 'transformer.resblocks.5.Adapter.down.bias', 'transformer.resblocks.5.Adapter.pos_embed.weight', 'transformer.resblocks.5.Adapter.pos_embed.bias', 'transformer.resblocks.5.Adapter.s_ln.weight', 'transformer.resblocks.5.Adapter.s_ln.bias', 'transformer.resblocks.5.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.5.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.5.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.5.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.5.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.5.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.5.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.5.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.5.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.5.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.5.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.5.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.5.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.5.Adapter.t_ln.weight', 'transformer.resblocks.5.Adapter.t_ln.bias', 'transformer.resblocks.5.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.5.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.5.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.5.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.5.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.5.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.5.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.5.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.5.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.5.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.5.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.5.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.5.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.5.Adapter.up.weight', 'transformer.resblocks.5.Adapter.up.bias', 'transformer.resblocks.6.Adapter.down.weight', 'transformer.resblocks.6.Adapter.down.bias', 'transformer.resblocks.6.Adapter.pos_embed.weight', 'transformer.resblocks.6.Adapter.pos_embed.bias', 'transformer.resblocks.6.Adapter.s_ln.weight', 'transformer.resblocks.6.Adapter.s_ln.bias', 'transformer.resblocks.6.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.6.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.6.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.6.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.6.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.6.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.6.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.6.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.6.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.6.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.6.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.6.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.6.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.6.Adapter.t_ln.weight', 'transformer.resblocks.6.Adapter.t_ln.bias', 'transformer.resblocks.6.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.6.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.6.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.6.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.6.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.6.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.6.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.6.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.6.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.6.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.6.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.6.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.6.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.6.Adapter.up.weight', 'transformer.resblocks.6.Adapter.up.bias', 'transformer.resblocks.7.Adapter.down.weight', 'transformer.resblocks.7.Adapter.down.bias', 'transformer.resblocks.7.Adapter.pos_embed.weight', 'transformer.resblocks.7.Adapter.pos_embed.bias', 'transformer.resblocks.7.Adapter.s_ln.weight', 'transformer.resblocks.7.Adapter.s_ln.bias', 'transformer.resblocks.7.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.7.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.7.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.7.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.7.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.7.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.7.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.7.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.7.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.7.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.7.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.7.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.7.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.7.Adapter.t_ln.weight', 'transformer.resblocks.7.Adapter.t_ln.bias', 'transformer.resblocks.7.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.7.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.7.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.7.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.7.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.7.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.7.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.7.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.7.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.7.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.7.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.7.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.7.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.7.Adapter.up.weight', 'transformer.resblocks.7.Adapter.up.bias', 'transformer.resblocks.8.Adapter.down.weight', 'transformer.resblocks.8.Adapter.down.bias', 'transformer.resblocks.8.Adapter.pos_embed.weight', 'transformer.resblocks.8.Adapter.pos_embed.bias', 'transformer.resblocks.8.Adapter.s_ln.weight', 'transformer.resblocks.8.Adapter.s_ln.bias', 'transformer.resblocks.8.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.8.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.8.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.8.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.8.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.8.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.8.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.8.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.8.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.8.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.8.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.8.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.8.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.8.Adapter.t_ln.weight', 'transformer.resblocks.8.Adapter.t_ln.bias', 'transformer.resblocks.8.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.8.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.8.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.8.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.8.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.8.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.8.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.8.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.8.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.8.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.8.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.8.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.8.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.8.Adapter.up.weight', 'transformer.resblocks.8.Adapter.up.bias', 'transformer.resblocks.9.Adapter.down.weight', 'transformer.resblocks.9.Adapter.down.bias', 'transformer.resblocks.9.Adapter.pos_embed.weight', 'transformer.resblocks.9.Adapter.pos_embed.bias', 'transformer.resblocks.9.Adapter.s_ln.weight', 'transformer.resblocks.9.Adapter.s_ln.bias', 'transformer.resblocks.9.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.9.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.9.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.9.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.9.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.9.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.9.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.9.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.9.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.9.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.9.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.9.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.9.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.9.Adapter.t_ln.weight', 'transformer.resblocks.9.Adapter.t_ln.bias', 'transformer.resblocks.9.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.9.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.9.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.9.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.9.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.9.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.9.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.9.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.9.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.9.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.9.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.9.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.9.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.9.Adapter.up.weight', 'transformer.resblocks.9.Adapter.up.bias', 'transformer.resblocks.10.Adapter.down.weight', 'transformer.resblocks.10.Adapter.down.bias', 'transformer.resblocks.10.Adapter.pos_embed.weight', 'transformer.resblocks.10.Adapter.pos_embed.bias', 'transformer.resblocks.10.Adapter.s_ln.weight', 'transformer.resblocks.10.Adapter.s_ln.bias', 'transformer.resblocks.10.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.10.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.10.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.10.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.10.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.10.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.10.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.10.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.10.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.10.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.10.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.10.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.10.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.10.Adapter.t_ln.weight', 'transformer.resblocks.10.Adapter.t_ln.bias', 'transformer.resblocks.10.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.10.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.10.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.10.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.10.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.10.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.10.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.10.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.10.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.10.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.10.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.10.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.10.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.10.Adapter.up.weight', 'transformer.resblocks.10.Adapter.up.bias', 'transformer.resblocks.11.Adapter.down.weight', 'transformer.resblocks.11.Adapter.down.bias', 'transformer.resblocks.11.Adapter.pos_embed.weight', 'transformer.resblocks.11.Adapter.pos_embed.bias', 'transformer.resblocks.11.Adapter.s_ln.weight', 'transformer.resblocks.11.Adapter.s_ln.bias', 'transformer.resblocks.11.Adapter.s_attn.conv_offset.0.weight', 'transformer.resblocks.11.Adapter.s_attn.conv_offset.0.bias', 'transformer.resblocks.11.Adapter.s_attn.conv_offset.1.norm.weight', 'transformer.resblocks.11.Adapter.s_attn.conv_offset.1.norm.bias', 'transformer.resblocks.11.Adapter.s_attn.conv_offset.3.weight', 'transformer.resblocks.11.Adapter.s_attn.proj_q.weight', 'transformer.resblocks.11.Adapter.s_attn.proj_q.bias', 'transformer.resblocks.11.Adapter.s_attn.proj_k.weight', 'transformer.resblocks.11.Adapter.s_attn.proj_k.bias', 'transformer.resblocks.11.Adapter.s_attn.proj_v.weight', 'transformer.resblocks.11.Adapter.s_attn.proj_v.bias', 'transformer.resblocks.11.Adapter.s_attn.proj_out.weight', 'transformer.resblocks.11.Adapter.s_attn.proj_out.bias', 'transformer.resblocks.11.Adapter.t_ln.weight', 'transformer.resblocks.11.Adapter.t_ln.bias', 'transformer.resblocks.11.Adapter.t_attn.conv_offset.0.weight', 'transformer.resblocks.11.Adapter.t_attn.conv_offset.0.bias', 'transformer.resblocks.11.Adapter.t_attn.conv_offset.1.norm.weight', 'transformer.resblocks.11.Adapter.t_attn.conv_offset.1.norm.bias', 'transformer.resblocks.11.Adapter.t_attn.conv_offset.3.weight', 'transformer.resblocks.11.Adapter.t_attn.proj_q.weight', 'transformer.resblocks.11.Adapter.t_attn.proj_q.bias', 'transformer.resblocks.11.Adapter.t_attn.proj_k.weight', 'transformer.resblocks.11.Adapter.t_attn.proj_k.bias', 'transformer.resblocks.11.Adapter.t_attn.proj_v.weight', 'transformer.resblocks.11.Adapter.t_attn.proj_v.bias', 'transformer.resblocks.11.Adapter.t_attn.proj_out.weight', 'transformer.resblocks.11.Adapter.t_attn.proj_out.bias', 'transformer.resblocks.11.Adapter.up.weight', 'transformer.resblocks.11.Adapter.up.bias', 'classification_layer.weight', 'classification_layer.bias', 'task_matcher.context_norm.weight', 'task_matcher.context_norm.bias', 'task_matcher.generator.0.weight', 'task_matcher.generator.0.bias', 'task_matcher.generator.3.weight', 'task_matcher.generator.3.bias', 'multi_velocity_matcher.velocity_logits', 'multi_velocity_matcher.motion_norm.weight', 'multi_velocity_matcher.motion_norm.bias', 'multi_velocity_matcher.motion_projection.0.weight', 'multi_velocity_matcher.motion_projection.0.bias', 'multi_velocity_matcher.motion_projection.3.weight', 'multi_velocity_matcher.motion_projection.3.bias']
+[12/08 08:52:27][INFO] models.base.adapter: 1221: Unexpected keys: []
+[12/08 08:52:27][INFO] models.base.adapter: 1222: => loaded successfully 'ViT-B/16'
+[12/08 08:52:27][INFO] models.base.adapter: 1229: init:  transformer.resblocks.0.Adapter.up
+[12/08 08:52:27][INFO] models.base.adapter: 1229: init:  transformer.resblocks.1.Adapter.up
+[12/08 08:52:27][INFO] models.base.adapter: 1229: init:  transformer.resblocks.2.Adapter.up
+[12/08 08:52:27][INFO] models.base.adapter: 1229: init:  transformer.resblocks.3.Adapter.up
+[12/08 08:52:27][INFO] models.base.adapter: 1229: init:  transformer.resblocks.4.Adapter.up
+[12/08 08:52:27][INFO] models.base.adapter: 1229: init:  transformer.resblocks.5.Adapter.up
+[12/08 08:52:27][INFO] models.base.adapter: 1229: init:  transformer.resblocks.6.Adapter.up
+[12/08 08:52:27][INFO] models.base.adapter: 1229: init:  transformer.resblocks.7.Adapter.up
+[12/08 08:52:27][INFO] models.base.adapter: 1229: init:  transformer.resblocks.8.Adapter.up
+[12/08 08:52:27][INFO] models.base.adapter: 1229: init:  transformer.resblocks.9.Adapter.up
+[12/08 08:52:27][INFO] models.base.adapter: 1229: init:  transformer.resblocks.10.Adapter.up
+[12/08 08:52:27][INFO] models.base.adapter: 1229: init:  transformer.resblocks.11.Adapter.up
+[12/08 08:52:27][INFO] train_net_few_shot:  367: Model:
+BaseVideoModel(
+  (model): ViT_CLIP(
+    (conv1): Conv2d(3, 768, kernel_size=(16, 16), stride=(16, 16), bias=False)
+    (ln_pre): LayerNorm((768,), eps=1e-05, elementwise_affine=True, bias=True)
+    (transformer): Transformer(
+      (resblocks): ModuleList(
+        (0-11): 12 x ResidualAttentionBlock(
+          (ln_1): LayerNorm((768,), eps=1e-05, elementwise_affine=True, bias=True)
+          (attn): MultiheadAttention(
+            (out_proj): NonDynamicallyQuantizableLinear(in_features=768, out_features=768, bias=True)
+          )
+          (ln_2): LayerNorm((768,), eps=1e-05, elementwise_affine=True, bias=True)
+          (mlp): Sequential(
+            (c_fc): Linear(in_features=768, out_features=3072, bias=True)
+            (gelu): QuickGELU()
+            (c_proj): Linear(in_features=3072, out_features=768, bias=True)
+          )
+          (Adapter): ViT_D2ST_Adapter(
+            (down): Linear(in_features=768, out_features=192, bias=True)
+            (gelu1): GELU(approximate='none')
+            (pos_embed): Conv3d(192, 192, kernel_size=(3, 3, 3), stride=(1, 1, 1), padding=(1, 1, 1), groups=192)
+            (s_ln): LayerNorm((192,), eps=1e-05, elementwise_affine=True, bias=True)
+            (s_attn): ViT_DeformAttention(
+              (conv_offset): Sequential(
+                (0): Conv3d(48, 48, kernel_size=(4, 5, 5), stride=(4, 3, 3), groups=48)
+                (1): LayerNormProxy(
+                  (norm): LayerNorm((48,), eps=1e-05, elementwise_affine=True, bias=True)
+                )
+                (2): GELU(approximate='none')
+                (3): Conv3d(48, 3, kernel_size=(1, 1, 1), stride=(1, 1, 1), bias=False)
+              )
+              (proj_q): Linear(in_features=192, out_features=192, bias=True)
+              (proj_k): Linear(in_features=192, out_features=192, bias=True)
+              (proj_v): Linear(in_features=192, out_features=192, bias=True)
+              (proj_out): Linear(in_features=192, out_features=192, bias=True)
+            )
+            (t_ln): LayerNorm((192,), eps=1e-05, elementwise_affine=True, bias=True)
+            (t_attn): ViT_DeformAttention(
+              (conv_offset): Sequential(
+                (0): Conv3d(48, 48, kernel_size=(1, 7, 7), stride=(1, 7, 7), groups=48)
+                (1): LayerNormProxy(
+                  (norm): LayerNorm((48,), eps=1e-05, elementwise_affine=True, bias=True)
+                )
+                (2): GELU(approximate='none')
+                (3): Conv3d(48, 3, kernel_size=(1, 1, 1), stride=(1, 1, 1), bias=False)
+              )
+              (proj_q): Linear(in_features=192, out_features=192, bias=True)
+              (proj_k): Linear(in_features=192, out_features=192, bias=True)
+              (proj_v): Linear(in_features=192, out_features=192, bias=True)
+              (proj_out): Linear(in_features=192, out_features=192, bias=True)
+            )
+            (gelu): GELU(approximate='none')
+            (up): Linear(in_features=192, out_features=768, bias=True)
+            (gelu2): GELU(approximate='none')
+          )
+        )
+      )
+    )
+    (ln_post): LayerNorm((768,), eps=1e-05, elementwise_affine=True, bias=True)
+    (classification_layer): Linear(in_features=768, out_features=64, bias=True)
+    (task_matcher): D2STTaskAwareMatcher(
+      (context_norm): LayerNorm((768,), eps=1e-05, elementwise_affine=True, bias=True)
+      (generator): Sequential(
+        (0): Linear(in_features=768, out_features=192, bias=True)
+        (1): GELU(approximate='none')
+        (2): Dropout(p=0.1, inplace=False)
+        (3): Linear(in_features=192, out_features=64, bias=True)
+      )
+    )
+    (multi_velocity_matcher): D2STMultiVelocityMatcher(
+      (motion_norm): LayerNorm((768,), eps=1e-05, elementwise_affine=True, bias=True)
+      (motion_projection): Sequential(
+        (0): Linear(in_features=768, out_features=192, bias=True)
+        (1): GELU(approximate='none')
+        (2): Dropout(p=0.1, inplace=False)
+        (3): Linear(in_features=192, out_features=768, bias=True)
+      )
+    )
+  )
+)
+[12/08 08:52:27][INFO] models.utils.optimizer:   82: Optimized parameters constructed. Parameters without weight decay: []
+[12/08 08:52:27][INFO] datasets.base.few_shot_dataset:   97: Reading video list from file: train_few_shot.txt
+[12/08 08:52:27][INFO] datasets.base.few_shot_dataset:  127: Loading SSv2-Full dataset list for split 'train'...
+[12/08 08:52:27][INFO] datasets.base.few_shot_dataset:   47: loaded 67012 videos from train dataset: SSv2-Full !
+[12/08 08:52:27][INFO] datasets.base.few_shot_dataset:  153: Dataset SSv2-Full split train loaded. Length 67012.
+[12/08 08:52:27][INFO] datasets.base.few_shot_dataset:   97: Reading video list from file: test_few_shot.txt
+[12/08 08:52:27][INFO] datasets.base.few_shot_dataset:  127: Loading SSv2-Full dataset list for split 'test'...
+[12/08 08:52:27][INFO] datasets.base.few_shot_dataset:   47: loaded 2856 videos from test dataset: SSv2-Full !
+[12/08 08:52:27][INFO] datasets.base.few_shot_dataset:  153: Dataset SSv2-Full split test loaded. Length 2856.
+[12/08 08:52:27][INFO] train_net_few_shot:  389: Start epoch: 1
+[12/08 08:52:27][INFO] train_net_few_shot:  422: Number of total parameters: 93588036, tunable parameters: 7790916
+[12/08 08:52:27][INFO] train_net_few_shot:  134: Norm training: True
+[12/08 08:52:27][INFO] train_net_few_shot:  152: Gradient accumulation: steps=4, normalize=False
+[12/08 08:53:53][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "200/30000", "loss": 10.119721, "lr": 0.000253, "top1_acc": 34.599999}
+[12/08 08:55:16][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "400/30000", "loss": 9.570192, "lr": 0.000306, "top1_acc": 39.600000}
+[12/08 08:56:40][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "600/30000", "loss": 8.537670, "lr": 0.000360, "top1_acc": 46.900000}
+[12/08 08:58:04][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "800/30000", "loss": 7.702625, "lr": 0.000413, "top1_acc": 52.100001}
+[12/08 08:59:27][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "1000/30000", "loss": 7.105572, "lr": 0.000466, "top1_acc": 52.100000}
+[12/08 09:00:51][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "1200/30000", "loss": 6.650891, "lr": 0.000520, "top1_acc": 53.700001}
+[12/08 09:02:15][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "1400/30000", "loss": 6.471164, "lr": 0.000573, "top1_acc": 57.500001}
+[12/08 09:03:38][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "1600/30000", "loss": 6.077738, "lr": 0.000626, "top1_acc": 58.100001}
+[12/08 09:05:02][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "1800/30000", "loss": 5.844303, "lr": 0.000680, "top1_acc": 58.300001}
+[12/08 09:06:26][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "2000/30000", "loss": 5.363870, "lr": 0.000733, "top1_acc": 62.500001}
+[12/08 09:07:49][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "2200/30000", "loss": 5.581818, "lr": 0.000786, "top1_acc": 63.000001}
+[12/08 09:09:13][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "2400/30000", "loss": 5.320825, "lr": 0.000840, "top1_acc": 62.300001}
+[12/08 09:10:36][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "2600/30000", "loss": 5.411210, "lr": 0.000893, "top1_acc": 62.800001}
+[12/08 09:12:00][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "2800/30000", "loss": 5.316411, "lr": 0.000946, "top1_acc": 60.900001}
+[12/08 09:13:24][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "3000/30000", "loss": 5.022717, "lr": 0.001000, "top1_acc": 65.200001}
+[12/08 09:14:47][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "3200/30000", "loss": 4.701193, "lr": 0.001000, "top1_acc": 66.400001}
+[12/08 09:16:11][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "3400/30000", "loss": 4.640177, "lr": 0.001000, "top1_acc": 68.300001}
+[12/08 09:17:35][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "3600/30000", "loss": 4.638558, "lr": 0.001000, "top1_acc": 66.600001}
+[12/08 09:18:58][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "3800/30000", "loss": 4.720134, "lr": 0.001000, "top1_acc": 66.900001}
+[12/08 09:20:22][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "4000/30000", "loss": 4.440668, "lr": 0.001000, "top1_acc": 70.600002}
+[12/08 09:21:45][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "4200/30000", "loss": 4.303996, "lr": 0.001000, "top1_acc": 67.800001}
+[12/08 09:23:09][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "4400/30000", "loss": 4.332452, "lr": 0.001000, "top1_acc": 68.400001}
+[12/08 09:24:32][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "4600/30000", "loss": 4.315092, "lr": 0.001000, "top1_acc": 70.200001}
+[12/08 09:25:56][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "4800/30000", "loss": 4.123185, "lr": 0.001000, "top1_acc": 68.800002}
+[12/08 09:27:20][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "5000/30000", "loss": 4.064457, "lr": 0.001000, "top1_acc": 68.100001}
+[12/08 09:28:43][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "5200/30000", "loss": 3.981075, "lr": 0.001000, "top1_acc": 70.500001}
+[12/08 09:30:07][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "5400/30000", "loss": 3.629213, "lr": 0.001000, "top1_acc": 74.800001}
+[12/08 09:31:31][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "5600/30000", "loss": 3.853191, "lr": 0.001000, "top1_acc": 73.400002}
+[12/08 09:32:55][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "5800/30000", "loss": 3.688540, "lr": 0.001000, "top1_acc": 70.500001}
+[12/08 09:34:20][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "6000/30000", "loss": 3.592453, "lr": 0.001000, "top1_acc": 72.100001}
+[12/08 09:35:46][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "6200/30000", "loss": 3.548363, "lr": 0.001000, "top1_acc": 73.600002}
+[12/08 09:37:12][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "6400/30000", "loss": 3.523713, "lr": 0.001000, "top1_acc": 74.400001}
+[12/08 09:38:38][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "6600/30000", "loss": 3.458565, "lr": 0.001000, "top1_acc": 73.500001}
+[12/08 09:40:04][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "6800/30000", "loss": 3.221587, "lr": 0.001000, "top1_acc": 76.500001}
+[12/08 09:41:30][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "7000/30000", "loss": 3.078946, "lr": 0.001000, "top1_acc": 76.600001}
+[12/08 09:42:57][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "7200/30000", "loss": 3.550099, "lr": 0.001000, "top1_acc": 72.700001}
+[12/08 09:44:23][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "7400/30000", "loss": 3.157653, "lr": 0.001000, "top1_acc": 75.600002}
+[12/08 09:45:49][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "7600/30000", "loss": 3.465986, "lr": 0.001000, "top1_acc": 73.700001}
+[12/08 09:47:15][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "7800/30000", "loss": 3.266715, "lr": 0.001000, "top1_acc": 74.600001}
+[12/08 09:48:41][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "8000/30000", "loss": 3.159148, "lr": 0.001000, "top1_acc": 74.300001}
+[12/08 09:50:07][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "8200/30000", "loss": 3.109913, "lr": 0.001000, "top1_acc": 77.700001}
+[12/08 09:51:33][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "8400/30000", "loss": 3.030479, "lr": 0.001000, "top1_acc": 77.100001}
+[12/08 09:52:59][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "8600/30000", "loss": 3.187316, "lr": 0.001000, "top1_acc": 76.200001}
+[12/08 09:54:25][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "8800/30000", "loss": 2.899243, "lr": 0.001000, "top1_acc": 77.000001}
+[12/08 09:55:51][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "9000/30000", "loss": 2.927649, "lr": 0.001000, "top1_acc": 79.400001}
+[12/08 09:57:17][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "9200/30000", "loss": 2.891813, "lr": 0.001000, "top1_acc": 77.500001}
+[12/08 09:58:43][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "9400/30000", "loss": 2.655885, "lr": 0.001000, "top1_acc": 82.500001}
+[12/08 10:00:09][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "9600/30000", "loss": 2.777756, "lr": 0.001000, "top1_acc": 77.200001}
+[12/08 10:01:35][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "9800/30000", "loss": 2.434454, "lr": 0.001000, "top1_acc": 80.400001}
+[12/08 10:03:26][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "200/10000", "top1_acc": 60.200001}
+[12/08 10:03:50][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "400/10000", "top1_acc": 58.300001}
+[12/08 10:04:15][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "600/10000", "top1_acc": 60.400001}
+[12/08 10:04:39][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "800/10000", "top1_acc": 63.700001}
+[12/08 10:05:04][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1000/10000", "top1_acc": 60.500001}
+[12/08 10:05:28][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1200/10000", "top1_acc": 60.500001}
+[12/08 10:05:53][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1400/10000", "top1_acc": 60.200001}
+[12/08 10:06:17][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1600/10000", "top1_acc": 59.400001}
+[12/08 10:06:42][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1800/10000", "top1_acc": 59.700001}
+[12/08 10:07:06][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2000/10000", "top1_acc": 61.100001}
+[12/08 10:07:31][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2200/10000", "top1_acc": 59.000001}
+[12/08 10:07:55][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2400/10000", "top1_acc": 58.100001}
+[12/08 10:08:20][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2600/10000", "top1_acc": 58.700001}
+[12/08 10:08:44][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2800/10000", "top1_acc": 61.600001}
+[12/08 10:09:09][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3000/10000", "top1_acc": 59.600001}
+[12/08 10:09:34][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3200/10000", "top1_acc": 57.200001}
+[12/08 10:09:59][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3400/10000", "top1_acc": 60.700001}
+[12/08 10:10:23][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3600/10000", "top1_acc": 59.900001}
+[12/08 10:10:48][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3800/10000", "top1_acc": 58.100001}
+[12/08 10:11:12][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4000/10000", "top1_acc": 61.400001}
+[12/08 10:11:37][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4200/10000", "top1_acc": 61.200001}
+[12/08 10:12:01][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4400/10000", "top1_acc": 61.800001}
+[12/08 10:12:26][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4600/10000", "top1_acc": 61.200001}
+[12/08 10:12:50][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4800/10000", "top1_acc": 58.600001}
+[12/08 10:13:15][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5000/10000", "top1_acc": 61.500001}
+[12/08 10:13:39][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5200/10000", "top1_acc": 61.900001}
+[12/08 10:14:04][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5400/10000", "top1_acc": 57.500001}
+[12/08 10:14:29][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5600/10000", "top1_acc": 57.900001}
+[12/08 10:14:53][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5800/10000", "top1_acc": 60.800001}
+[12/08 10:15:18][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6000/10000", "top1_acc": 59.300001}
+[12/08 10:15:42][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6200/10000", "top1_acc": 59.000001}
+[12/08 10:16:07][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6400/10000", "top1_acc": 62.000001}
+[12/08 10:16:31][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6600/10000", "top1_acc": 57.900001}
+[12/08 10:16:56][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6800/10000", "top1_acc": 59.200001}
+[12/08 10:17:21][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7000/10000", "top1_acc": 59.800001}
+[12/08 10:17:45][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7200/10000", "top1_acc": 61.100001}
+[12/08 10:18:10][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7400/10000", "top1_acc": 58.800001}
+[12/08 10:18:34][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7600/10000", "top1_acc": 62.800001}
+[12/08 10:18:59][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7800/10000", "top1_acc": 59.100001}
+[12/08 10:19:24][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8000/10000", "top1_acc": 62.000001}
+[12/08 10:19:48][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8200/10000", "top1_acc": 61.200001}
+[12/08 10:20:13][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8400/10000", "top1_acc": 59.500001}
+[12/08 10:20:38][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8600/10000", "top1_acc": 61.200001}
+[12/08 10:21:02][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8800/10000", "top1_acc": 59.500001}
+[12/08 10:21:27][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9000/10000", "top1_acc": 60.300001}
+[12/08 10:21:51][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9200/10000", "top1_acc": 60.000001}
+[12/08 10:22:16][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9400/10000", "top1_acc": 62.500001}
+[12/08 10:22:40][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9600/10000", "top1_acc": 60.500001}
+[12/08 10:23:05][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9800/10000", "top1_acc": 60.200001}
+[12/08 10:23:30][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "10000/10000", "top1_acc": 60.500001}
+[12/08 10:23:30][INFO] utils.logging:   91: {"RAM": "16.85/125.63 GB", "_type": "val_epoch", "epoch": "1", "gpu_mem": "1.79 GB", "top1_acc": 60.142001}
+[12/08 10:23:30][INFO] train_net_few_shot:   88: Fusion weights: task_match=0.038601, multi_velocity=0.035032
+[12/08 10:23:30][INFO] train_net_few_shot:  108: Multi-velocity matcher: motion_delta=0.028277598321437836, velocity_weights=[0.363837331533432, 0.6361626982688904], logit_delta=3.797861337661743
+[12/08 10:23:33][INFO] train_net_few_shot:  190: New best validation accuracy: 60.1420; checkpoint=output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION/checkpoints/checkpoint_best.pyth
+[12/08 10:23:33][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "10000/30000", "loss": 2.720481, "lr": 0.001000, "top1_acc": 80.200001}
+[12/08 10:24:59][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "10200/30000", "loss": 2.813884, "lr": 0.001000, "top1_acc": 79.200001}
+[12/08 10:26:25][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "10400/30000", "loss": 2.679269, "lr": 0.001000, "top1_acc": 78.900001}
+[12/08 10:27:51][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "10600/30000", "loss": 2.665942, "lr": 0.001000, "top1_acc": 79.300001}
+[12/08 10:29:17][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "10800/30000", "loss": 2.512750, "lr": 0.001000, "top1_acc": 81.900001}
+[12/08 10:30:44][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "11000/30000", "loss": 2.283592, "lr": 0.001000, "top1_acc": 82.700001}
+[12/08 10:32:10][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "11200/30000", "loss": 2.505605, "lr": 0.001000, "top1_acc": 79.400001}
+[12/08 10:33:36][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "11400/30000", "loss": 2.481566, "lr": 0.001000, "top1_acc": 79.000001}
+[12/08 10:35:02][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "11600/30000", "loss": 2.331971, "lr": 0.001000, "top1_acc": 80.700001}
+[12/08 10:36:28][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "11800/30000", "loss": 2.284282, "lr": 0.001000, "top1_acc": 81.600001}
+[12/08 10:37:54][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "12000/30000", "loss": 2.323399, "lr": 0.001000, "top1_acc": 82.200001}
+[12/08 10:39:20][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "12200/30000", "loss": 2.076841, "lr": 0.000500, "top1_acc": 83.200001}
+[12/08 10:40:46][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "12400/30000", "loss": 1.978104, "lr": 0.000500, "top1_acc": 83.400001}
+[12/08 10:42:13][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "12600/30000", "loss": 2.047736, "lr": 0.000500, "top1_acc": 83.100001}
+[12/08 10:43:39][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "12800/30000", "loss": 1.767055, "lr": 0.000500, "top1_acc": 85.200001}
+[12/08 10:45:05][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "13000/30000", "loss": 1.871693, "lr": 0.000500, "top1_acc": 85.000001}
+[12/08 10:46:31][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "13200/30000", "loss": 1.846628, "lr": 0.000500, "top1_acc": 84.000001}
+[12/08 10:47:57][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "13400/30000", "loss": 1.856330, "lr": 0.000500, "top1_acc": 84.400001}
+[12/08 10:49:23][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "13600/30000", "loss": 1.808938, "lr": 0.000500, "top1_acc": 86.200001}
+[12/08 10:50:49][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "13800/30000", "loss": 1.699480, "lr": 0.000500, "top1_acc": 84.700001}
+[12/08 10:52:15][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "14000/30000", "loss": 1.749938, "lr": 0.000500, "top1_acc": 85.300001}
+[12/08 10:53:42][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "14200/30000", "loss": 1.751346, "lr": 0.000500, "top1_acc": 83.300001}
+[12/08 10:55:08][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "14400/30000", "loss": 1.749276, "lr": 0.000500, "top1_acc": 86.000001}
+[12/08 10:56:34][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "14600/30000", "loss": 1.688959, "lr": 0.000500, "top1_acc": 86.900001}
+[12/08 10:58:00][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "14800/30000", "loss": 1.640099, "lr": 0.000500, "top1_acc": 84.500001}
+[12/08 10:59:26][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "15000/30000", "loss": 1.670205, "lr": 0.000500, "top1_acc": 86.400001}
+[12/08 11:00:52][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "15200/30000", "loss": 1.636014, "lr": 0.000500, "top1_acc": 86.900001}
+[12/08 11:02:18][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "15400/30000", "loss": 1.678757, "lr": 0.000500, "top1_acc": 86.000001}
+[12/08 11:03:44][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "15600/30000", "loss": 1.600283, "lr": 0.000500, "top1_acc": 86.100001}
+[12/08 11:05:11][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "15800/30000", "loss": 1.589703, "lr": 0.000500, "top1_acc": 86.500001}
+[12/08 11:06:37][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "16000/30000", "loss": 1.552685, "lr": 0.000500, "top1_acc": 86.300001}
+[12/08 11:08:03][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "16200/30000", "loss": 1.634708, "lr": 0.000500, "top1_acc": 88.300001}
+[12/08 11:09:29][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "16400/30000", "loss": 1.540012, "lr": 0.000500, "top1_acc": 86.800001}
+[12/08 11:10:55][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "16600/30000", "loss": 1.675669, "lr": 0.000500, "top1_acc": 86.300001}
+[12/08 11:12:21][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "16800/30000", "loss": 1.495844, "lr": 0.000500, "top1_acc": 86.600001}
+[12/08 11:13:48][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "17000/30000", "loss": 1.425466, "lr": 0.000500, "top1_acc": 88.000001}
+[12/08 11:15:14][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "17200/30000", "loss": 1.477510, "lr": 0.000500, "top1_acc": 87.300001}
+[12/08 11:16:40][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "17400/30000", "loss": 1.601870, "lr": 0.000500, "top1_acc": 86.800001}
+[12/08 11:18:06][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "17600/30000", "loss": 1.623129, "lr": 0.000500, "top1_acc": 85.300001}
+[12/08 11:19:32][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "17800/30000", "loss": 1.255028, "lr": 0.000500, "top1_acc": 90.200001}
+[12/08 11:20:58][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "18000/30000", "loss": 1.506976, "lr": 0.000500, "top1_acc": 85.900001}
+[12/08 11:22:25][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "18200/30000", "loss": 1.495130, "lr": 0.000100, "top1_acc": 88.000001}
+[12/08 11:23:51][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "18400/30000", "loss": 1.224777, "lr": 0.000100, "top1_acc": 89.700001}
+[12/08 11:25:17][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "18600/30000", "loss": 1.215001, "lr": 0.000100, "top1_acc": 87.500001}
+[12/08 11:26:43][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "18800/30000", "loss": 1.364220, "lr": 0.000100, "top1_acc": 87.000001}
+[12/08 11:28:09][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "19000/30000", "loss": 1.177524, "lr": 0.000100, "top1_acc": 89.700001}
+[12/08 11:29:35][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "19200/30000", "loss": 1.095921, "lr": 0.000100, "top1_acc": 89.200001}
+[12/08 11:31:01][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "19400/30000", "loss": 1.202315, "lr": 0.000100, "top1_acc": 88.300001}
+[12/08 11:32:28][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "19600/30000", "loss": 1.134252, "lr": 0.000100, "top1_acc": 90.000001}
+[12/08 11:33:54][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "19800/30000", "loss": 1.150517, "lr": 0.000100, "top1_acc": 88.900001}
+[12/08 11:35:45][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "200/10000", "top1_acc": 65.400001}
+[12/08 11:36:09][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "400/10000", "top1_acc": 62.200001}
+[12/08 11:36:33][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "600/10000", "top1_acc": 65.900001}
+[12/08 11:36:58][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "800/10000", "top1_acc": 67.800001}
+[12/08 11:37:22][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1000/10000", "top1_acc": 68.000001}
+[12/08 11:37:47][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1200/10000", "top1_acc": 66.300001}
+[12/08 11:38:11][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1400/10000", "top1_acc": 65.700001}
+[12/08 11:38:36][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1600/10000", "top1_acc": 66.300002}
+[12/08 11:39:00][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1800/10000", "top1_acc": 65.500001}
+[12/08 11:39:25][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2000/10000", "top1_acc": 65.200001}
+[12/08 11:39:49][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2200/10000", "top1_acc": 64.600001}
+[12/08 11:40:14][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2400/10000", "top1_acc": 64.400001}
+[12/08 11:40:38][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2600/10000", "top1_acc": 64.300001}
+[12/08 11:41:03][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2800/10000", "top1_acc": 66.500002}
+[12/08 11:41:27][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3000/10000", "top1_acc": 65.900002}
+[12/08 11:41:52][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3200/10000", "top1_acc": 67.000001}
+[12/08 11:42:16][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3400/10000", "top1_acc": 68.100001}
+[12/08 11:42:41][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3600/10000", "top1_acc": 67.000001}
+[12/08 11:43:05][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3800/10000", "top1_acc": 65.200001}
+[12/08 11:43:30][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4000/10000", "top1_acc": 69.400001}
+[12/08 11:43:54][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4200/10000", "top1_acc": 67.000001}
+[12/08 11:44:19][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4400/10000", "top1_acc": 67.000001}
+[12/08 11:44:43][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4600/10000", "top1_acc": 67.500001}
+[12/08 11:45:08][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4800/10000", "top1_acc": 65.500001}
+[12/08 11:45:32][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5000/10000", "top1_acc": 65.000001}
+[12/08 11:45:57][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5200/10000", "top1_acc": 65.600001}
+[12/08 11:46:21][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5400/10000", "top1_acc": 64.200001}
+[12/08 11:46:46][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5600/10000", "top1_acc": 64.600001}
+[12/08 11:47:10][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5800/10000", "top1_acc": 68.200001}
+[12/08 11:47:35][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6000/10000", "top1_acc": 67.500001}
+[12/08 11:47:59][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6200/10000", "top1_acc": 65.500001}
+[12/08 11:48:24][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6400/10000", "top1_acc": 65.400001}
+[12/08 11:48:48][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6600/10000", "top1_acc": 64.700001}
+[12/08 11:49:13][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6800/10000", "top1_acc": 65.200001}
+[12/08 11:49:38][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7000/10000", "top1_acc": 67.500001}
+[12/08 11:50:03][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7200/10000", "top1_acc": 64.600001}
+[12/08 11:50:27][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7400/10000", "top1_acc": 65.800001}
+[12/08 11:50:52][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7600/10000", "top1_acc": 66.200001}
+[12/08 11:51:16][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7800/10000", "top1_acc": 62.300001}
+[12/08 11:51:41][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8000/10000", "top1_acc": 65.000001}
+[12/08 11:52:05][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8200/10000", "top1_acc": 65.300001}
+[12/08 11:52:30][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8400/10000", "top1_acc": 65.700001}
+[12/08 11:52:55][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8600/10000", "top1_acc": 65.000001}
+[12/08 11:53:19][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8800/10000", "top1_acc": 65.900001}
+[12/08 11:53:44][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9000/10000", "top1_acc": 64.400001}
+[12/08 11:54:09][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9200/10000", "top1_acc": 65.300001}
+[12/08 11:54:33][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9400/10000", "top1_acc": 67.600001}
+[12/08 11:54:58][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9600/10000", "top1_acc": 68.200001}
+[12/08 11:55:23][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9800/10000", "top1_acc": 63.600001}
+[12/08 11:55:47][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "10000/10000", "top1_acc": 66.400001}
+[12/08 11:55:47][INFO] utils.logging:   91: {"RAM": "17.71/125.63 GB", "_type": "val_epoch", "epoch": "2", "gpu_mem": "1.79 GB", "top1_acc": 65.848001}
+[12/08 11:55:47][INFO] train_net_few_shot:   88: Fusion weights: task_match=0.047417, multi_velocity=0.028056
+[12/08 11:55:47][INFO] train_net_few_shot:  108: Multi-velocity matcher: motion_delta=0.027999091893434525, velocity_weights=[0.44629377126693726, 0.5537062883377075], logit_delta=4.504937171936035
+[12/08 11:55:50][INFO] train_net_few_shot:  190: New best validation accuracy: 65.8480; checkpoint=output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION/checkpoints/checkpoint_best.pyth
+[12/08 11:55:50][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "20000/30000", "loss": 1.074041, "lr": 0.000100, "top1_acc": 91.400001}
+[12/08 11:57:16][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "20200/30000", "loss": 1.212762, "lr": 0.000100, "top1_acc": 90.900001}
+[12/08 11:58:43][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "20400/30000", "loss": 1.160619, "lr": 0.000100, "top1_acc": 90.100001}
+[12/08 12:00:09][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "20600/30000", "loss": 1.091187, "lr": 0.000100, "top1_acc": 90.600001}
+[12/08 12:01:35][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "20800/30000", "loss": 1.093491, "lr": 0.000100, "top1_acc": 89.900001}
+[12/08 12:03:01][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "21000/30000", "loss": 1.220077, "lr": 0.000100, "top1_acc": 87.800001}
+[12/08 12:04:27][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "21200/30000", "loss": 1.043446, "lr": 0.000100, "top1_acc": 90.000001}
+[12/08 12:05:53][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "21400/30000", "loss": 0.954307, "lr": 0.000100, "top1_acc": 90.100001}
+[12/08 12:07:20][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "21600/30000", "loss": 1.026296, "lr": 0.000100, "top1_acc": 91.300001}
+[12/08 12:08:46][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "21800/30000", "loss": 1.036494, "lr": 0.000100, "top1_acc": 89.900001}
+[12/08 12:10:12][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "22000/30000", "loss": 0.994199, "lr": 0.000100, "top1_acc": 91.900001}
+[12/08 12:11:38][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "22200/30000", "loss": 1.026665, "lr": 0.000100, "top1_acc": 89.500001}
+[12/08 12:13:04][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "22400/30000", "loss": 0.999732, "lr": 0.000100, "top1_acc": 91.900001}
+[12/08 12:14:30][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "22600/30000", "loss": 0.870636, "lr": 0.000100, "top1_acc": 91.500001}
+[12/08 12:15:56][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "22800/30000", "loss": 0.981042, "lr": 0.000100, "top1_acc": 91.100001}
+[12/08 12:17:23][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "23000/30000", "loss": 1.134466, "lr": 0.000100, "top1_acc": 92.100001}
+[12/08 12:18:49][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "23200/30000", "loss": 1.211105, "lr": 0.000100, "top1_acc": 89.200001}
+[12/08 12:20:15][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "23400/30000", "loss": 1.096276, "lr": 0.000100, "top1_acc": 89.500001}
+[12/08 12:21:41][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "23600/30000", "loss": 1.073088, "lr": 0.000100, "top1_acc": 89.600001}
+[12/08 12:23:07][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "23800/30000", "loss": 0.963311, "lr": 0.000100, "top1_acc": 90.200001}
+[12/08 12:24:33][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "24000/30000", "loss": 0.913111, "lr": 0.000100, "top1_acc": 92.200001}
+[12/08 12:26:00][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "24200/30000", "loss": 1.015707, "lr": 0.000050, "top1_acc": 90.300001}
+[12/08 12:27:26][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "24400/30000", "loss": 0.932697, "lr": 0.000050, "top1_acc": 91.600001}
+[12/08 12:28:52][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "24600/30000", "loss": 1.106227, "lr": 0.000050, "top1_acc": 91.300001}
+[12/08 12:30:18][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "24800/30000", "loss": 0.972850, "lr": 0.000050, "top1_acc": 90.600001}
+[12/08 12:31:44][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "25000/30000", "loss": 0.879615, "lr": 0.000050, "top1_acc": 91.200001}
+[12/08 12:33:10][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "25200/30000", "loss": 1.057897, "lr": 0.000050, "top1_acc": 89.800001}
+[12/08 12:34:36][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "25400/30000", "loss": 0.959950, "lr": 0.000050, "top1_acc": 90.100001}
+[12/08 12:36:02][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "25600/30000", "loss": 0.851627, "lr": 0.000050, "top1_acc": 91.600001}
+[12/08 12:37:28][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "25800/30000", "loss": 0.934099, "lr": 0.000050, "top1_acc": 92.500001}
+[12/08 12:38:55][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "26000/30000", "loss": 0.864344, "lr": 0.000050, "top1_acc": 91.500001}
+[12/08 12:40:21][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "26200/30000", "loss": 0.944597, "lr": 0.000050, "top1_acc": 92.000001}
+[12/08 12:41:47][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "26400/30000", "loss": 0.970287, "lr": 0.000050, "top1_acc": 91.700001}
+[12/08 12:43:13][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "26600/30000", "loss": 0.922306, "lr": 0.000050, "top1_acc": 90.300001}
+[12/08 12:44:39][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "26800/30000", "loss": 0.870389, "lr": 0.000050, "top1_acc": 91.000001}
+[12/08 12:46:05][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "27000/30000", "loss": 0.886451, "lr": 0.000050, "top1_acc": 90.000001}
+[12/08 12:47:31][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "27200/30000", "loss": 0.868397, "lr": 0.000050, "top1_acc": 91.200001}
+[12/08 12:48:58][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "27400/30000", "loss": 0.933263, "lr": 0.000050, "top1_acc": 92.100001}
+[12/08 12:50:24][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "27600/30000", "loss": 0.999458, "lr": 0.000050, "top1_acc": 90.800001}
+[12/08 12:51:50][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "27800/30000", "loss": 0.970365, "lr": 0.000050, "top1_acc": 91.700001}
+[12/08 12:53:16][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "28000/30000", "loss": 0.999621, "lr": 0.000050, "top1_acc": 90.200001}
+[12/08 12:54:42][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "28200/30000", "loss": 0.895654, "lr": 0.000050, "top1_acc": 92.700001}
+[12/08 12:56:08][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "28400/30000", "loss": 0.837030, "lr": 0.000050, "top1_acc": 90.900001}
+[12/08 12:57:34][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "28600/30000", "loss": 0.973317, "lr": 0.000050, "top1_acc": 90.900001}
+[12/08 12:59:01][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "28800/30000", "loss": 0.898201, "lr": 0.000050, "top1_acc": 91.200001}
+[12/08 13:00:27][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "29000/30000", "loss": 0.927564, "lr": 0.000050, "top1_acc": 90.900001}
+[12/08 13:01:53][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "29200/30000", "loss": 0.805864, "lr": 0.000050, "top1_acc": 90.900001}
+[12/08 13:03:19][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "29400/30000", "loss": 0.862134, "lr": 0.000050, "top1_acc": 92.000001}
+[12/08 13:04:45][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "29600/30000", "loss": 0.904974, "lr": 0.000050, "top1_acc": 91.400001}
+[12/08 13:06:11][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "29800/30000", "loss": 0.849782, "lr": 0.000050, "top1_acc": 91.900001}
+[12/08 13:08:02][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "200/10000", "top1_acc": 67.400001}
+[12/08 13:08:26][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "400/10000", "top1_acc": 63.100001}
+[12/08 13:08:50][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "600/10000", "top1_acc": 68.500001}
+[12/08 13:09:15][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "800/10000", "top1_acc": 65.700001}
+[12/08 13:09:39][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1000/10000", "top1_acc": 67.700001}
+[12/08 13:10:04][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1200/10000", "top1_acc": 66.800001}
+[12/08 13:10:29][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1400/10000", "top1_acc": 64.500001}
+[12/08 13:10:53][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1600/10000", "top1_acc": 64.600001}
+[12/08 13:11:18][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "1800/10000", "top1_acc": 66.600001}
+[12/08 13:11:42][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2000/10000", "top1_acc": 67.600001}
+[12/08 13:12:07][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2200/10000", "top1_acc": 66.800001}
+[12/08 13:12:31][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2400/10000", "top1_acc": 64.200001}
+[12/08 13:12:56][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2600/10000", "top1_acc": 65.000001}
+[12/08 13:13:20][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "2800/10000", "top1_acc": 67.500001}
+[12/08 13:13:45][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3000/10000", "top1_acc": 65.600001}
+[12/08 13:14:09][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3200/10000", "top1_acc": 66.000001}
+[12/08 13:14:34][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3400/10000", "top1_acc": 67.400001}
+[12/08 13:14:59][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3600/10000", "top1_acc": 67.500001}
+[12/08 13:15:23][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "3800/10000", "top1_acc": 66.800001}
+[12/08 13:15:48][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4000/10000", "top1_acc": 70.800002}
+[12/08 13:16:12][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4200/10000", "top1_acc": 66.400001}
+[12/08 13:16:37][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4400/10000", "top1_acc": 67.800002}
+[12/08 13:17:01][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4600/10000", "top1_acc": 67.400001}
+[12/08 13:17:26][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "4800/10000", "top1_acc": 66.000001}
+[12/08 13:17:50][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5000/10000", "top1_acc": 66.200001}
+[12/08 13:18:15][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5200/10000", "top1_acc": 67.300002}
+[12/08 13:18:39][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5400/10000", "top1_acc": 66.400001}
+[12/08 13:19:04][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5600/10000", "top1_acc": 65.800001}
+[12/08 13:19:29][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "5800/10000", "top1_acc": 68.200001}
+[12/08 13:19:53][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6000/10000", "top1_acc": 68.200001}
+[12/08 13:20:18][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6200/10000", "top1_acc": 65.500001}
+[12/08 13:20:42][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6400/10000", "top1_acc": 66.800001}
+[12/08 13:21:07][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6600/10000", "top1_acc": 64.700001}
+[12/08 13:21:32][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "6800/10000", "top1_acc": 66.700001}
+[12/08 13:21:56][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7000/10000", "top1_acc": 66.100001}
+[12/08 13:22:21][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7200/10000", "top1_acc": 66.100001}
+[12/08 13:22:45][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7400/10000", "top1_acc": 65.600001}
+[12/08 13:23:10][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7600/10000", "top1_acc": 67.900001}
+[12/08 13:23:34][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "7800/10000", "top1_acc": 63.500001}
+[12/08 13:23:59][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8000/10000", "top1_acc": 64.900001}
+[12/08 13:24:24][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8200/10000", "top1_acc": 66.300001}
+[12/08 13:24:48][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8400/10000", "top1_acc": 66.400001}
+[12/08 13:25:13][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8600/10000", "top1_acc": 67.800001}
+[12/08 13:25:38][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "8800/10000", "top1_acc": 66.500001}
+[12/08 13:26:02][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9000/10000", "top1_acc": 66.200001}
+[12/08 13:26:27][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9200/10000", "top1_acc": 66.300001}
+[12/08 13:26:51][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9400/10000", "top1_acc": 68.000001}
+[12/08 13:27:16][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9600/10000", "top1_acc": 67.900001}
+[12/08 13:27:40][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "9800/10000", "top1_acc": 64.700001}
+[12/08 13:28:05][INFO] utils.logging:   91: {"_type": "val_iter", "gpu_mem": "1.79 GB", "iter": "10000/10000", "top1_acc": 65.600001}
+[12/08 13:28:05][INFO] utils.logging:   91: {"RAM": "16.43/125.63 GB", "_type": "val_epoch", "epoch": "3", "gpu_mem": "1.79 GB", "top1_acc": 66.466001}
+[12/08 13:28:05][INFO] train_net_few_shot:   88: Fusion weights: task_match=0.049821, multi_velocity=0.027001
+[12/08 13:28:05][INFO] train_net_few_shot:  108: Multi-velocity matcher: motion_delta=0.027854813262820244, velocity_weights=[0.45416584610939026, 0.5458341240882874], logit_delta=4.385577201843262
+[12/08 13:28:08][INFO] train_net_few_shot:  190: New best validation accuracy: 66.4660; checkpoint=output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION/checkpoints/checkpoint_best.pyth
+[12/08 13:28:08][INFO] utils.logging:   91: {"_type": "train_iter", "iter": "30000/30000", "loss": 0.920576, "lr": 0.000050, "top1_acc": 90.600001}
+[12/08 13:28:08][INFO] utils.logging:   91: {"RAM": "13.38/125.63 GB", "_type": "train_epoch", "epoch": "10", "gpu_mem": "1.79 GB", "loss": 2.560109, "lr": 0.000050, "top1_acc": 81.449334}

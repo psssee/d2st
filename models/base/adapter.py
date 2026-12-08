@@ -1448,4 +1448,12 @@ class ViT_CLIP(nn.Module):
             )
 
         return_dict = {'logits': logits, 'class_logits': class_logits}
+        if self.training and float(
+            getattr(self.args.TRAIN, "EPISODE_REPRESENTATION_LOSS", 0.0)
+        ) > 0.0:
+            # Pool one embedding per video before the episodic matchers.
+            return_dict["episode_features"] = torch.cat(
+                [support_features_raw.mean(dim=1), query_features_raw.mean(dim=1)],
+                dim=0,
+            )
         return return_dict

@@ -88,6 +88,23 @@ output directory.
 | Protocol caveat | `train_net_few_shot.py` builds the training-time validation loader with split `test`, and `few_shot_dataset.py` maps every non-train split to `test_few_shot.txt`. Thus the best checkpoint was selected using test-list episodes, so the test scores are not an independent held-out estimate. The recorded reference used the same legacy route, which permits a same-protocol comparison but does not remove the leakage. |
 | Test metric mapping | The two test invocations follow `TEST.SHOT: [1, 5]`, so their scores map in order to 1-shot and 5-shot. The config dump prints the original top-level `SUPPORT_SHOT` value for both invocations because `Config.dump()` serializes the original dictionary, while the launcher sets the runtime attribute for each run. |
 
+### 2026-12-08 — Late decay of episode representation loss
+
+| Field | Record |
+| --- | --- |
+| Status | Implemented; training result pending |
+| Hypothesis | The fixed 0.1 auxiliary weight may compete with episodic classification late in training. Preserve its early strength and progressively reduce its contribution after task 20,000. |
+| Prior evidence | Fixed-weight run rose from 65.848% at 20k to 66.466% at 30k, while the reference rose from 66.508% to 67.386%. The candidate's late gain was 0.618 points versus 0.878 for the reference. Its 20k validation was already 0.660 points below reference, so the hypothesis specifically concerns late-stage catch-up, not explaining the entire gap. |
+| Base / branch | Local `main_old` at `6dc146a`; `codex/main-old-episode-representation-decay` |
+| Changed files | `models/base/adapter.py`, `runs/train_net_few_shot.py`, dedicated SSv2 config, implementation notes |
+| Config | `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_DECAY.yaml` |
+| Output | `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_DECAY` |
+| Prior work checked | Branches, configs, and commit history contain the fixed-weight objective, with no prior taper of its coefficient found. |
+| Protocol | SSv2-Full, training seed 18, evaluation episode seed 2026, 5-way/1-shot training, 30,000 tasks, evaluation every 10,000 tasks, temperature 0.07. The auxiliary weight is 0.1 through task 20,000, 0.05 at task 25,000, and zero at task 30,000. `TEST.ENABLE` is false for the first run. |
+| Evaluation timing | The legacy training loop uses `test_few_shot.txt` for checkpoint selection. It evaluates before processing the numbered task, so the 30k score precedes the final task at weight zero. |
+| Diagnostics | Log the unweighted episode contrastive loss and effective weight every training log interval. |
+| Result | Pending. No train or test run was started during implementation. |
+
 ## Required record for the next innovation
 
 Add a dated row before editing code with:

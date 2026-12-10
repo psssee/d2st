@@ -1,6 +1,6 @@
 # D2ST Innovation History
 
-Last full branch audit: 2026-12-07. Experiment ledger updated: 2026-12-08.
+Last full branch audit: 2026-12-07. Experiment ledger updated: 2026-12-10.
 Scope: all local and `origin/*` refs after
 `git fetch origin`, with `main_old` as the clean experiment base. This ledger
 must be read before proposing a new direction and updated before/after every
@@ -98,7 +98,9 @@ output directory.
 | Hypothesis | Preserve the fixed 0.1 episode representation loss early, then reduce it after task 20,000 to reduce possible late interference. |
 | Base / branch | Local `main_old` at `6dc146a`; `codex/main-old-episode-representation-decay` |
 | Config / output | `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_DECAY.yaml`; `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_DECAY` |
-| Result | Two overlapping launches wrote the same log. Readable validation sequences were Run A `59.566 / 65.644 / 66.426%` and Run B `57.978 / 65.626 / 66.476%` at 10k / 20k / 30k. The fixed-weight reference is `60.142 / 65.848 / 66.466%`. No final 1-shot/5-shot test was run. Verdict: no reproducible improvement. |
+| Training result | Two overlapping launches wrote the same log. Readable validation sequences were Run A `59.566 / 65.644 / 66.426%` and Run B `57.978 / 65.626 / 66.476%` at 10k / 20k / 30k. The fixed-weight reference was `60.142 / 65.848 / 66.466%`. |
+| Final test | The server's test-only run scored 66.560% / 81.552% on 1-shot / 5-shot using the shared `checkpoint_best.pyth`, 10,000 episodes per shot, and episode seed 2026. The test log and config are in commit `19aeb2c` on the decay branch. |
+| Verdict | Negative against the dual-module reference (67.426% / 82.338%). The overlapping runs and shared checkpoint path limit conclusions about the effect of decay. |
 
 ### 2026-12-10 - Episode-conditioned feature normalization
 

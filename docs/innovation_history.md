@@ -1,6 +1,6 @@
 # D2ST Innovation History
 
-Last full branch audit: 2026-12-07. Experiment ledger updated: 2026-12-08.
+Last full branch audit: 2026-12-07. Experiment ledger updated: 2026-12-10.
 Scope: all local and `origin/*` refs after
 `git fetch origin`, with `main_old` as the clean experiment base. This ledger
 must be read before proposing a new direction and updated before/after every
@@ -103,7 +103,9 @@ output directory.
 | Protocol | SSv2-Full, training seed 18, evaluation episode seed 2026, 5-way/1-shot training, 30,000 tasks, evaluation every 10,000 tasks, temperature 0.07. The auxiliary weight is 0.1 through task 20,000, 0.05 at task 25,000, and zero at task 30,000. `TEST.ENABLE` is false for the first run. |
 | Evaluation timing | The legacy training loop uses `test_few_shot.txt` for checkpoint selection. It evaluates before processing the numbered task, so the 30k score precedes the final task at weight zero. |
 | Diagnostics | Log the unweighted episode contrastive loss and effective weight every training log interval. |
-| Result | The server output directory contains two overlapping training launches that appended to the same `train.log`. The two readable validation sequences are Run A `59.566 / 65.644 / 66.426%` and Run B `57.978 / 65.626 / 66.476%` at 10k / 20k / 30k tasks. The fixed-weight reference is `60.142 / 65.848 / 66.466%`. At 30k, the decay runs differ from the reference by `-0.040` and `+0.010` percentage points, while both are lower at 20k by `-0.204` and `-0.222` points. The coefficient diagnostics show `0.1` at 20k, `0.05` at 25k, and `0.0` at 30k. No final 1-shot/5-shot test was run for this decay output. Verdict: the taper does not show a reproducible improvement and the log must not be treated as a single clean run. |
+| Training result | Two overlapping launches appended to the same `train.log`. The readable sequences were Run A `59.566 / 65.644 / 66.426%` and Run B `57.978 / 65.626 / 66.476%` at 10k / 20k / 30k. The fixed-weight reference was `60.142 / 65.848 / 66.466%`. The coefficient diagnostics confirm weights of 0.1, 0.05, and 0.0 at 20k, 25k, and 30k. |
+| Final test | The server's test-only run on 2026-12-10 loaded the shared `checkpoint_best.pyth` and scored **66.560% / 81.552%** for 1-shot / 5-shot, with 10,000 episodes per shot and episode seed 2026. The raw `test.log` and test-only config are in commit `19aeb2c`. The shared output path limits checkpoint provenance. |
+| Verdict | Negative against the dual-module reference (67.426% / 82.338%), with deltas of -0.866 / -0.786 percentage points. The overlapping launches limit conclusions about the taper's effect relative to the fixed-weight loss. |
 
 ## Required record for the next innovation
 

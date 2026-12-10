@@ -47,13 +47,15 @@ new innovation.
 | Motion-guided token selection | Motion-guided action token selector | `research/d2st-motion-guided-token-selection`, `2e58b49` | Implemented/logged; recorded SSv2 validation 65.840 and test 1/5-shot 66.058 / 81.198, below reference |
 | Frame-selector triplet/matchability losses | Triplet, class CE, and matchability objectives for BiMHM frame selector | `codex/main-old-baseline-after-exclusion` lineage | Implemented, but this is a separate frame-selector objective, not an episode classifier representation loss |
 
-## Current proposed direction: episode representation separation
+## Completed direction: episode representation separation
 
 **Question:** has a training-only episode-level intra/inter-class
 information-maximization or supervised-contrastive/prototype-margin loss been
 implemented for the `TASK_MATCH + MULTI_VELOCITY` classifier representation?
 
-**Audit conclusion: no exact implementation found.** The repository search
+**Historical audit conclusion:** before implementation, no exact implementation
+was found. The later experiment below records the implementation and its result.
+The repository search
 found no `InfoNCE`, `SupCon`, mutual-information, or intra/inter-class auxiliary
 loss in `runs/train_net_few_shot.py` or the main adapter path. The nearest
 matches are deliberately excluded from the “done” label:
@@ -87,6 +89,29 @@ output directory.
 | Run history | `train.log` contains an earlier run with evaluations at 10k/20k (58.392 / 65.840), followed by a fresh run (`AUTO_RESUME=false`) that completed 30k tasks. The metrics above use the complete run. |
 | Protocol caveat | `train_net_few_shot.py` builds the training-time validation loader with split `test`, and `few_shot_dataset.py` maps every non-train split to `test_few_shot.txt`. Thus the best checkpoint was selected using test-list episodes, so the test scores are not an independent held-out estimate. The recorded reference used the same legacy route, which permits a same-protocol comparison but does not remove the leakage. |
 | Test metric mapping | The two test invocations follow `TEST.SHOT: [1, 5]`, so their scores map in order to 1-shot and 5-shot. The config dump prints the original top-level `SUPPORT_SHOT` value for both invocations because `Config.dump()` serializes the original dictionary, while the launcher sets the runtime attribute for each run. |
+
+### 2026-12-08 - Late decay of episode representation loss
+
+| Field | Record |
+| --- | --- |
+| Status | Completed; negative for the primary comparison, with duplicate-run contamination noted |
+| Hypothesis | Preserve the fixed 0.1 episode representation loss early, then reduce it after task 20,000 to reduce possible late interference. |
+| Base / branch | Local `main_old` at `6dc146a`; `codex/main-old-episode-representation-decay` |
+| Config / output | `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_DECAY.yaml`; `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_DECAY` |
+| Result | Two overlapping launches wrote the same log. Readable validation sequences were Run A `59.566 / 65.644 / 66.426%` and Run B `57.978 / 65.626 / 66.476%` at 10k / 20k / 30k. The fixed-weight reference is `60.142 / 65.848 / 66.466%`. No final 1-shot/5-shot test was run. Verdict: no reproducible improvement. |
+
+### 2026-12-10 - Episode-conditioned feature normalization
+
+| Field | Record |
+| --- | --- |
+| Status | Implemented; training result pending |
+| Hypothesis | The two reference matchers consume raw CLIP frame features whose episode-specific appearance statistics can shift between support and query videos. A support-only per-dimension normalization, blended through a small residual gate, may reduce this shift before both `TASK_MATCH` and `MULTI_VELOCITY` compute distances. |
+| Prior work checked | The ledger contains prototype logit calibration, support aggregation, query-adaptive fusion, episode-adaptive velocity, and representation losses. None performs support-statistics normalization of shared frame features before the reference matchers. |
+| Base / branch | Local `main_old` at `6dc146a`; `codex/main-old-episode-conditioned-normalization` |
+| Changed files | `AGENTS.md`, `models/base/adapter.py`, dedicated SSv2 config, innovation ledger |
+| Config / output | `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_EPISODE_CONDITIONED_NORM.yaml`; `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_CONDITIONED_NORM` |
+| Protocol | SSv2-Full, training seed 18, evaluation episode seed 2026, 5-way/1-shot training, 30,000 tasks, validation every 10,000 tasks, `TEST.ENABLE: true`, 1-shot and 5-shot final testing. The existing training loop selects checkpoints through the legacy `test_few_shot.txt` loader route, so checkpoint selection is not independent of the final test list. |
+| Result | Pending. |
 
 ## Required record for the next innovation
 

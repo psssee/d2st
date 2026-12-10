@@ -928,6 +928,68 @@ class D2STMultiVelocityMatcher(nn.Module):
         }
 
 
+class D2STEpisodicFeatureNorm(nn.Module):
+    """Support-conditioned feature calibration shared by episodic matchers."""
+
+    def __init__(self, dim, eps=1e-4, gate_init=-4.0):
+        super().__init__()
+        self.eps = max(float(eps), 1e-8)
+        self.scale = nn.Parameter(torch.ones(dim))
+        self.bias = nn.Parameter(torch.zeros(dim))
+        self.alpha = nn.Parameter(torch.tensor(float(gate_init)))
+        self.register_buffer("last_gate", torch.tensor(0.0), persistent=False)
+        self.register_buffer("last_support_std", torch.tensor(0.0), persistent=False)
+
+    def forward(self, support_features, query_features):
+        if support_features.ndim != 3 or query_features.ndim != 3:
+            raise ValueError(
+                "Episodic feature normalization expects support/query features "
+                f"as (B,T,D), got {tuple(support_features.shape)} and "
+                f"{tuple(query_features.shape)}"
+            )
+        if support_features.shape[-1] != self.scale.numel():
+            raise ValueError(
+                "Episodic feature normalization width differs from its parameters: "
+                f"{support_features.shape[-1]} vs {self.scale.numel()}"
+            )
+
+        # Estimate the episode domain from support videos only. Detaching the
+        # statistics prevents gradients from using query features to alter the
+        # support-domain estimate.
+        support_float = support_features.float()
+        support_mean = support_float.mean(dim=(0, 1), keepdim=True).detach()
+        support_std = support_float.var(
+            dim=(0, 1), unbiased=False, keepdim=True
+        ).add(self.eps).sqrt().detach()
+        scale = self.scale.to(dtype=support_features.dtype)
+        bias = self.bias.to(dtype=support_features.dtype)
+        normalized_support = (
+            (support_features - support_mean.to(support_features.dtype))
+            / support_std.to(support_features.dtype)
+        ) * scale + bias
+        normalized_query = (
+            (query_features - support_mean.to(query_features.dtype))
+            / support_std.to(query_features.dtype)
+        ) * scale + bias
+
+        gate = torch.sigmoid(self.alpha).to(dtype=support_features.dtype)
+        self.last_gate.copy_(gate.detach().float())
+        self.last_support_std.copy_(support_std.mean().detach())
+        calibrated_support = support_features + gate * (
+            normalized_support - support_features
+        )
+        calibrated_query = query_features + gate * (
+            normalized_query - query_features
+        )
+        return calibrated_support, calibrated_query
+
+    def get_diagnostics(self):
+        return {
+            "gate": self.last_gate.detach().item(),
+            "support_std": self.last_support_std.detach().item(),
+        }
+
+
 class D2STSpatialPatternMatcher(nn.Module):
     """Match spatial pattern prototypes extracted from ViT patch tokens.
 
@@ -1108,6 +1170,18 @@ class ViT_CLIP(nn.Module):
             self.register_buffer(
                 "proto_calib_logit_delta", torch.tensor(0.0), persistent=False
             )
+        self.episode_norm_enable = (
+            hasattr(cfg, "EPISODE_NORM")
+            and getattr(cfg.EPISODE_NORM, "ENABLE", False)
+        )
+        if self.episode_norm_enable:
+            self.episode_norm = D2STEpisodicFeatureNorm(
+                dim=self.width,
+                eps=float(getattr(cfg.EPISODE_NORM, "EPS", 1e-4)),
+                gate_init=float(
+                    getattr(cfg.EPISODE_NORM, "ALPHA_INIT", -4.0)
+                ),
+            )
         self.multi_velocity_enable = (
             hasattr(cfg, "MULTI_VELOCITY")
             and getattr(cfg.MULTI_VELOCITY, "ENABLE", False)
@@ -1201,6 +1275,11 @@ class ViT_CLIP(nn.Module):
         diagnostics = self.multi_velocity_matcher.get_diagnostics()
         diagnostics["logit_delta"] = self.multi_velocity_logit_delta.detach().item()
         return diagnostics
+
+    def get_episode_norm_diagnostics(self):
+        if not self.episode_norm_enable:
+            return {}
+        return self.episode_norm.get_diagnostics()
 
     def get_spatial_pattern_diagnostics(self):
         if not self.spatial_pattern_enable:
@@ -1318,6 +1397,13 @@ class ViT_CLIP(nn.Module):
             )
         support_features_raw = support_features
         query_features_raw = query_features
+        if self.episode_norm_enable:
+            support_features_raw, query_features_raw = self.episode_norm(
+                support_features_raw,
+                query_features_raw,
+            )
+            support_features = support_features_raw
+            query_features = query_features_raw
         support_timestamps = inputs.get("support_timestamps", None)
         target_timestamps = inputs.get("target_timestamps", None)
         if support_timestamps is not None:

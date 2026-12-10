@@ -928,6 +928,63 @@ class D2STMultiVelocityMatcher(nn.Module):
         }
 
 
+class D2STClassConditionedCrossAttention(nn.Module):
+    """Score query frames after attending to each class's support frames."""
+
+    def __init__(self, dim, temperature=0.1, distance_scale=16.0):
+        super().__init__()
+        self.temperature = max(float(temperature), 1e-4)
+        self.distance_scale = float(distance_scale)
+        self.query_projection = nn.Linear(dim, dim, bias=False)
+        self.key_projection = nn.Linear(dim, dim, bias=False)
+        self.value_projection = nn.Linear(dim, dim, bias=False)
+        self.output_norm = nn.LayerNorm(dim)
+        self.register_buffer(
+            "last_attention_entropy", torch.tensor(0.0), persistent=False
+        )
+
+    @staticmethod
+    def _class_prototypes(support_features, support_labels):
+        unique_labels = torch.unique(support_labels, sorted=True)
+        prototypes = [
+            support_features[support_labels == label].mean(dim=0)
+            for label in unique_labels
+        ]
+        return torch.stack(prototypes, dim=0)
+
+    def forward(self, support_features, query_features, support_labels):
+        support_labels = support_labels.to(device=support_features.device)
+        support_prototypes = self._class_prototypes(support_features, support_labels)
+
+        query = self.query_projection(query_features)
+        keys = self.key_projection(support_prototypes)
+        values = self.value_projection(support_prototypes)
+        attention_logits = torch.einsum(
+            "qtd,csd->qcts", query, keys
+        ) / (query.shape[-1] ** 0.5 * self.temperature)
+        attention = F.softmax(attention_logits, dim=-1)
+        class_context = torch.einsum("qcts,csd->qctd", attention, values)
+
+        attended_query = self.output_norm(query[:, None, :, :] + class_context)
+        normalized_query = F.normalize(attended_query, dim=-1, eps=1e-6)
+        normalized_support = F.normalize(keys, dim=-1, eps=1e-6)
+        frame_similarity = torch.einsum(
+            "qctd,csd->qcts", normalized_query, normalized_support
+        )
+        matched_similarity = frame_similarity.max(dim=-1).values.mean(dim=-1)
+        self.last_attention_entropy.copy_(
+            (-(attention.clamp_min(1e-8).log() * attention).sum(dim=-1))
+            .mean()
+            .detach()
+        )
+        return -(1.0 - matched_similarity) * self.distance_scale
+
+    def get_diagnostics(self):
+        return {
+            "attention_entropy": self.last_attention_entropy.detach().item(),
+        }
+
+
 class D2STSpatialPatternMatcher(nn.Module):
     """Match spatial pattern prototypes extracted from ViT patch tokens.
 
@@ -1088,6 +1145,37 @@ class ViT_CLIP(nn.Module):
             self.task_match_use_focus = bool(
                 getattr(cfg.TASK_MATCH, "USE_FOCUS_FEATURES", True)
             )
+        self.class_conditioned_cross_attention_enable = (
+            hasattr(cfg, "CLASS_CONDITIONED_CROSS_ATTENTION")
+            and getattr(cfg.CLASS_CONDITIONED_CROSS_ATTENTION, "ENABLE", False)
+        )
+        if self.class_conditioned_cross_attention_enable:
+            cross_attention_cfg = cfg.CLASS_CONDITIONED_CROSS_ATTENTION
+            self.class_conditioned_cross_attention = (
+                D2STClassConditionedCrossAttention(
+                    dim=self.width,
+                    temperature=float(
+                        getattr(cross_attention_cfg, "TEMPERATURE", 0.1)
+                    ),
+                    distance_scale=float(
+                        getattr(
+                            cross_attention_cfg,
+                            "DISTANCE_SCALE",
+                            2 * self.num_frames,
+                        )
+                    ),
+                )
+            )
+            self.class_conditioned_cross_attention_alpha = nn.Parameter(
+                torch.tensor(
+                    float(getattr(cross_attention_cfg, "ALPHA_INIT", -4.0))
+                )
+            )
+            self.register_buffer(
+                "class_conditioned_cross_attention_logit_delta",
+                torch.tensor(0.0),
+                persistent=False,
+            )
         self.proto_calib_enable = (
             hasattr(cfg, "PROTO_CALIB") and getattr(cfg.PROTO_CALIB, "ENABLE", False)
         )
@@ -1182,6 +1270,10 @@ class ViT_CLIP(nn.Module):
             weights["multi_velocity"] = torch.sigmoid(
                 self.multi_velocity_alpha
             ).detach().item()
+        if self.class_conditioned_cross_attention_enable:
+            weights["class_conditioned_cross_attention"] = torch.sigmoid(
+                self.class_conditioned_cross_attention_alpha
+            ).detach().item()
         if self.spatial_pattern_enable:
             weights["spatial_pattern"] = torch.sigmoid(
                 self.spatial_pattern_alpha
@@ -1200,6 +1292,15 @@ class ViT_CLIP(nn.Module):
             return {}
         diagnostics = self.multi_velocity_matcher.get_diagnostics()
         diagnostics["logit_delta"] = self.multi_velocity_logit_delta.detach().item()
+        return diagnostics
+
+    def get_class_conditioned_cross_attention_diagnostics(self):
+        if not self.class_conditioned_cross_attention_enable:
+            return {}
+        diagnostics = self.class_conditioned_cross_attention.get_diagnostics()
+        diagnostics["logit_delta"] = (
+            self.class_conditioned_cross_attention_logit_delta.detach().item()
+        )
         return diagnostics
 
     def get_spatial_pattern_diagnostics(self):
@@ -1403,6 +1504,23 @@ class ViT_CLIP(nn.Module):
                 )
             )
 
+        class_conditioned_cross_attention_logits = None
+        if self.class_conditioned_cross_attention_enable:
+            class_conditioned_cross_attention_logits = (
+                self.class_conditioned_cross_attention(
+                    support_features_raw,
+                    query_features_raw,
+                    support_labels,
+                )
+            )
+            self.class_conditioned_cross_attention_logit_delta.copy_(
+                (
+                    class_conditioned_cross_attention_logits - base_logits
+                ).detach().abs().mean().to(
+                    self.class_conditioned_cross_attention_logit_delta
+                )
+            )
+
         spatial_pattern_logits = None
         if self.spatial_pattern_enable:
             spatial_support_input = support_patch_features
@@ -1440,6 +1558,13 @@ class ViT_CLIP(nn.Module):
             multi_velocity_weight = torch.sigmoid(self.multi_velocity_alpha)
             logits = logits + multi_velocity_weight * (
                 multi_velocity_logits - base_logits.detach()
+            )
+        if class_conditioned_cross_attention_logits is not None:
+            cross_attention_weight = torch.sigmoid(
+                self.class_conditioned_cross_attention_alpha
+            )
+            logits = logits + cross_attention_weight * (
+                class_conditioned_cross_attention_logits - base_logits.detach()
             )
         if spatial_pattern_logits is not None:
             spatial_pattern_weight = torch.sigmoid(self.spatial_pattern_alpha)

@@ -92,7 +92,7 @@ output directory.
 
 | Field | Record |
 | --- | --- |
-| Status | Implemented; training result pending |
+| Status | Completed; negative for the primary comparison, with duplicate-run contamination noted |
 | Hypothesis | The fixed 0.1 auxiliary weight may compete with episodic classification late in training. Preserve its early strength and progressively reduce its contribution after task 20,000. |
 | Prior evidence | Fixed-weight run rose from 65.848% at 20k to 66.466% at 30k, while the reference rose from 66.508% to 67.386%. The candidate's late gain was 0.618 points versus 0.878 for the reference. Its 20k validation was already 0.660 points below reference, so the hypothesis specifically concerns late-stage catch-up, not explaining the entire gap. |
 | Base / branch | Local `main_old` at `6dc146a`; `codex/main-old-episode-representation-decay` |
@@ -103,7 +103,7 @@ output directory.
 | Protocol | SSv2-Full, training seed 18, evaluation episode seed 2026, 5-way/1-shot training, 30,000 tasks, evaluation every 10,000 tasks, temperature 0.07. The auxiliary weight is 0.1 through task 20,000, 0.05 at task 25,000, and zero at task 30,000. `TEST.ENABLE` is false for the first run. |
 | Evaluation timing | The legacy training loop uses `test_few_shot.txt` for checkpoint selection. It evaluates before processing the numbered task, so the 30k score precedes the final task at weight zero. |
 | Diagnostics | Log the unweighted episode contrastive loss and effective weight every training log interval. |
-| Result | Pending. No train or test run was started during implementation. |
+| Result | The server output directory contains two overlapping training launches that appended to the same `train.log`. The two readable validation sequences are Run A `59.566 / 65.644 / 66.426%` and Run B `57.978 / 65.626 / 66.476%` at 10k / 20k / 30k tasks. The fixed-weight reference is `60.142 / 65.848 / 66.466%`. At 30k, the decay runs differ from the reference by `-0.040` and `+0.010` percentage points, while both are lower at 20k by `-0.204` and `-0.222` points. The coefficient diagnostics show `0.1` at 20k, `0.05` at 25k, and `0.0` at 30k. No final 1-shot/5-shot test was run for this decay output. Verdict: the taper does not show a reproducible improvement and the log must not be treated as a single clean run. |
 
 ## Required record for the next innovation
 

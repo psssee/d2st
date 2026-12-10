@@ -106,14 +106,16 @@ output directory.
 
 | Field | Record |
 | --- | --- |
-| Status | Implemented; training result pending |
+| Status | Completed and evaluated on SSv2-Full; negative against the recorded reference |
 | Hypothesis | The two reference matchers consume raw CLIP frame features whose episode-specific appearance statistics can shift between support and query videos. A support-only per-dimension normalization, blended through a small residual gate, may reduce this shift before both `TASK_MATCH` and `MULTI_VELOCITY` compute distances. |
 | Prior work checked | The ledger contains prototype logit calibration, support aggregation, query-adaptive fusion, episode-adaptive velocity, and representation losses. None performs support-statistics normalization of shared frame features before the reference matchers. |
 | Base / branch | Local `main_old` at `6dc146a`; `codex/main-old-episode-conditioned-normalization` |
 | Changed files | `AGENTS.md`, `models/base/adapter.py`, dedicated SSv2 config, innovation ledger |
 | Config / output | `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_EPISODE_CONDITIONED_NORM.yaml`; `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_CONDITIONED_NORM` |
 | Protocol | SSv2-Full, training seed 18, evaluation episode seed 2026, 5-way/1-shot training, 30,000 tasks, validation every 10,000 tasks, `TEST.ENABLE: true`, 1-shot and 5-shot final testing. The existing training loop selects checkpoints through the legacy `test_few_shot.txt` loader route, so checkpoint selection is not independent of the final test list. |
-| Result | Pending. |
+| Result | Training validation was `59.784 / 65.600 / 66.290%` at 10k / 20k / 30k tasks. Final test was `65.980% / 81.304%` for 1-shot / 5-shot. Against the recorded `TASK_MATCH + MULTI_VELOCITY` reference `67.426% / 82.338%`, deltas were `-1.446 / -1.034` percentage points. The learned normalization gate decreased from `0.007873` at 10k to `0.003778` at 30k, so the branch was effectively suppressed. |
+| Exact protocol | SSv2-Full, seed 18, 5-way/1-shot training, 1 query/class, 30,000 tasks, validation at 10,000-task intervals, episode seed 2026, 10,000 test episodes per shot, `TEST.ENABLE: true`, best checkpoint from `checkpoint_best.pyth`. The training-time validation route read `test_few_shot.txt`, matching the reference protocol but preventing an independent held-out claim. |
+| Run status / verdict | Completed without duplicate `Start epoch` entries, missing checkpoints, NaN, or traceback in the collected logs. `negative`. |
 
 ## Required record for the next innovation
 

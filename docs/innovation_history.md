@@ -121,7 +121,7 @@ output directory.
 
 | Field | Record |
 | --- | --- |
-| Status | Implemented; training result pending |
+| Status | Completed and evaluated on SSv2-Full; negative against the recorded reference |
 | Failure mode | `TASK_MATCH` generates one query/episode temporal matching matrix shared by all candidate classes, while `MULTI_VELOCITY` adds ordered motion distances. A class-specific support-query relation may be missing when classes share similar global motion but differ in which frames correspond. |
 | Hypothesis | A lightweight cross-attention branch that uses each class prototype's frame sequence as key/value for each query frame can produce class-conditioned frame evidence complementary to the shared task matcher and multi-velocity branch. It is initialized as a near-zero residual and does not alter the existing branches when disabled. |
 | Prior work checked | Existing history covers shared task-aware matching, ordered multi-velocity matching, prototype calibration, class-conditional semantic motion, temporal alignment, support aggregation, relation matching, spatial patterns, motion token selection, visual prompts, and episode normalization. None implements a class-conditioned cross-attention residual over support prototype frames. |
@@ -129,8 +129,9 @@ output directory.
 | Base / branch | Local `main_old` at `6dc146a`; `codex/main-old-class-conditioned-cross-attention` |
 | Changed files | `models/base/adapter.py`, `runs/train_net_few_shot.py`, dedicated SSv2 YAML, this ledger |
 | Config / output | `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_CLASS_CONDITIONED_CROSS_ATTENTION.yaml`; `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_CLASS_CONDITIONED_CROSS_ATTENTION` |
-| Protocol | SSv2-Full, training seed 18, evaluation episode seed 2026, 5-way/1-shot training, 1 query/class, 30,000 tasks, validation every 10,000 tasks, `TRAIN.ENABLE: true`, `TEST.ENABLE: true`, 10,000 episodes each for 1-shot and 5-shot final testing. |
-| Expected comparison | Compare raw validation and final 1-shot/5-shot against `TASK_MATCH + MULTI_VELOCITY` under the same seed, checkpoint policy, episode seed, and legacy validation route. |
+| Protocol | SSv2-Full, training seed 18, evaluation episode seed 2026, 5-way/1-shot training, 1 query/class, 30,000 tasks, validation every 10,000 tasks, `TRAIN.ENABLE: true`, `TEST.ENABLE: true`, 10,000 episodes each for 1-shot and 5-shot final testing. The training-time validation route read `test_few_shot.txt`, matching the reference protocol but preventing an independent held-out claim. |
+| Result | Training validation was `61.894 / 65.340 / 66.492%` at 10k / 20k / 30k tasks. Final test was `66.440% / 81.036%` for 1-shot / 5-shot. Against the recorded reference `67.426% / 82.338%`, deltas were `-0.986 / -1.302` percentage points. The learned cross-attention fusion weight ended at `0.035901`, while its logit delta was `6.943669`, indicating a non-negligible branch that did not improve the episode classifier. |
+| Run status / verdict | Completed with one training trajectory, one best checkpoint, two sequential shot-specific test passes, and no traceback, NaN, or out-of-memory error. `negative`. Do not spend another run tuning this exact branch before changing the matching formulation. |
 
 ## Required record for the next innovation
 

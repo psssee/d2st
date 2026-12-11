@@ -716,11 +716,15 @@ class BaseVideoDataset(torch.utils.data.Dataset):
             elif hasattr(self.cfg.DATA, "SAMPLING_RATE_TEST") and self.cfg.DATA.SAMPLING_RATE_TEST > 40:
                 interval = vid_length // num_frames
                 clip_length = vid_length // num_frames * num_frames
+                if interval == 0:
+                    return [min(ind, vid_length - 1) for ind in range(num_frames)]
                 index = [random.randint(ind * interval, ind * interval + interval - 1) for ind in range(num_frames)]
                 return index
             elif self.cfg.DATA.SAMPLING_RATE > 40:  # SAMPLING_RATE_TEST
                 interval = vid_length // num_frames
                 clip_length = vid_length // num_frames * num_frames
+                if interval == 0:
+                    return [min(ind, vid_length - 1) for ind in range(num_frames)]
                 index = [random.randint(ind * interval, ind * interval + interval - 1) for ind in range(num_frames)]
                 return index
             else:

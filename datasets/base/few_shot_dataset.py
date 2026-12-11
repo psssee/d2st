@@ -77,7 +77,7 @@ class Split_few_shot():
 class Few_shot(BaseVideoDataset):
     def __init__(self, cfg, split):
         super(Few_shot, self).__init__(cfg, split)
-        if self.split == "test" and self.cfg.PRETRAIN.ENABLE == False:
+        if self.split in ("val", "test") and not self.cfg.PRETRAIN.ENABLE:
             self._pre_transformation_config_required = True
         self.split_dataset = split
         self._corrupted_videos = set()
@@ -91,9 +91,8 @@ class Few_shot(BaseVideoDataset):
                 dataset_list_name (string)
         """
 
-        name = "{}_few_shot.txt".format(
-            "train" if self.split == "train" else "test",
-        )
+        list_split = self.split if self.split in ("train", "val") else "test"
+        name = "{}_few_shot.txt".format(list_split)
         logger.info("Reading video list from file: {}".format(name))
         return name
 
@@ -169,6 +168,36 @@ class Few_shot(BaseVideoDataset):
         assert len(self._samples) != 0, "Empty sample list {}".format(os.path.join(self.anno_dir, dataset_list_name))
 
     def __getitem__(self, index):
+        if self.cfg.TRAIN.META_BATCH and self._fix_episode_transforms():
+            seed = self._episode_seed() + index
+            python_state = random.getstate()
+            numpy_state = np.random.get_state()
+            with torch.random.fork_rng(devices=[]):
+                try:
+                    random.seed(seed)
+                    np.random.seed(seed % (2 ** 32))
+                    torch.default_generator.manual_seed(seed)
+                    return self._get_item(index)
+                finally:
+                    random.setstate(python_state)
+                    np.random.set_state(numpy_state)
+        return self._get_item(index)
+
+    def _fix_episode_transforms(self):
+        if self.split == "train":
+            return hasattr(self.cfg.TRAIN, "EPISODE_SEED")
+        return getattr(self.cfg.TEST, "FIX_EPISODE_TRANSFORMS", False)
+
+    def _episode_seed(self):
+        if self.split == "train":
+            seed = self.cfg.TRAIN.EPISODE_SEED
+        elif self.split == "val" and hasattr(self.cfg.TRAIN, "VALIDATION_EPISODE_SEED"):
+            seed = self.cfg.TRAIN.VALIDATION_EPISODE_SEED
+        else:
+            seed = getattr(self.cfg.TEST, "EPISODE_SEED", 0)
+        return int(getattr(self.cfg, "RANDOM_SEED", 0)) + int(seed)
+
+    def _get_item(self, index):
         """
             Returns:
                 frames (dict): {
@@ -185,15 +214,10 @@ class Few_shot(BaseVideoDataset):
             # select classes to use for this task
             c = self.split_few_shot
             classes = sorted(c.get_unique_classes())
-            # Training episodes stay stochastic. Validation/test episodes must
-            # be identical at every checkpoint, otherwise accuracy changes can
-            # be caused by a new sampled episode set rather than the model.
-            if self.split == "train":
+            if self.split == "train" and not self._fix_episode_transforms():
                 episode_rng = random
             else:
-                episode_seed = int(getattr(self.cfg, "RANDOM_SEED", 0))
-                episode_seed += int(getattr(self.cfg.TEST, "EPISODE_SEED", 0))
-                episode_rng = random.Random(episode_seed + index)
+                episode_rng = random.Random(self._episode_seed() + index)
             batch_classes = episode_rng.sample(classes, self.cfg.TRAIN.WAY)
             if self.split != "train" and hasattr(self.cfg.TRAIN, "WAT_TEST"):
                 batch_classes = episode_rng.sample(classes, self.cfg.TRAIN.WAT_TEST)
@@ -245,7 +269,9 @@ class Few_shot(BaseVideoDataset):
                             real_target_labels.append(bc)
                     break
 
-                except Exception as e:
+                except Exception:
+                    if self._fix_episode_transforms():
+                        raise
                     success = False
                     traceback.print_exc()
                     logger.warning("Error at decoding. {}/{}. Vid index: {}, Vid path: {}".format(
@@ -373,6 +399,8 @@ class Few_shot(BaseVideoDataset):
     def _unpack_seq(self, seq_out):
         if isinstance(seq_out, tuple) and len(seq_out) == 3:
             return seq_out
+        if self._fix_episode_transforms():
+            raise RuntimeError(f"Cannot decode video at {self.split} list index {seq_out[1]}")
         vid, vid_id = seq_out
         return vid, vid_id, None
 
@@ -393,11 +421,11 @@ class Few_shot(BaseVideoDataset):
             sample_info = {
                 "path": video_path,
             }
+            index = vid_id
             # skip known-corrupted videos silently
             if video_path in self._corrupted_videos:
                 dummy = torch.zeros(self.cfg.DATA.NUM_INPUT_FRAMES, 3, self.cfg.DATA.TRAIN_CROP_SIZE, self.cfg.DATA.TEST_CROP_SIZE)
                 return dummy, index
-            index = vid_id
             # local files: retrying won't help a corrupted file; OSS files: retry for transient network errors
             is_oss = sample_info["path"][:3] == "oss"
             retries = (5 if self.split == "train" else 10) if is_oss else 1
@@ -473,11 +501,11 @@ class Few_shot(BaseVideoDataset):
             sample_info = {
                 "path": video_path,
             }
+            index = vid_id
             # skip known-corrupted videos silently
             if video_path in self._corrupted_videos:
                 dummy = torch.zeros(self.cfg.DATA.NUM_INPUT_FRAMES, 3, self.cfg.DATA.TRAIN_CROP_SIZE, self.cfg.DATA.TEST_CROP_SIZE)
                 return dummy, index
-            index = vid_id
             # local files: retrying won't help a corrupted file; OSS files: retry for transient network errors
             is_oss = sample_info["path"][:3] == "oss"
             retries = (5 if self.split == "train" else 10) if is_oss else 1

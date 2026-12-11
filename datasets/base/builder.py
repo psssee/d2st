@@ -94,6 +94,8 @@ def build_loader(cfg, split):
     sampler = get_sampler(cfg, dataset, split, shuffle)
     num_workers = int(cfg.DATA_LOADER.NUM_WORKERS)
     loader_kwargs = {}
+    if split == "train" and hasattr(cfg.TRAIN, "EPISODE_SEED"):
+        loader_kwargs["generator"] = torch.Generator().manual_seed(cfg.TRAIN.EPISODE_SEED)
     if num_workers > 0 and _uses_cuda_frame_selector_in_loader(cfg, split):
         loader_kwargs["multiprocessing_context"] = "spawn"
         logger.info(

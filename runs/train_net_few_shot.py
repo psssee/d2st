@@ -77,6 +77,16 @@ def _log_fusion_state(model):
                     for name, value in diagnostics.items()
                 ),
             )
+    if hasattr(fusion_module, "get_class_conditioned_cross_attention_diagnostics"):
+        diagnostics = fusion_module.get_class_conditioned_cross_attention_diagnostics()
+        if diagnostics:
+            logger.info(
+                "Class-conditioned cross-attention: %s",
+                ", ".join(
+                    "{}={:.6f}".format(name, value)
+                    for name, value in diagnostics.items()
+                ),
+            )
     if hasattr(fusion_module, "get_spatial_pattern_diagnostics"):
         diagnostics = fusion_module.get_spatial_pattern_diagnostics()
         if diagnostics:
@@ -330,7 +340,8 @@ def train_few_shot(cfg):
 
     # Create the video train and val loaders.
     train_loader = build_loader(cfg, "train")
-    val_loader = build_loader(cfg, "test") if cfg.TRAIN.EVAL_PERIOD != 0 else None
+    val_split = getattr(cfg.TRAIN, "VALIDATION_SPLIT", "test")
+    val_loader = build_loader(cfg, val_split) if cfg.TRAIN.EVAL_PERIOD != 0 else None
 
     # Create meters.
     train_meter = TrainMeter(len(train_loader), cfg)
@@ -359,6 +370,8 @@ def train_few_shot(cfg):
         'proto_calib_alpha',
         'multi_velocity_matcher',
         'multi_velocity_alpha',
+        'class_conditioned_cross_attention',
+        'class_conditioned_cross_attention_alpha',
     )
     for name, param in model.named_parameters():
         if not any(marker in name for marker in trainable_markers):

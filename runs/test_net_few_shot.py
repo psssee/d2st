@@ -38,6 +38,7 @@ def test_epoch(val_loader, model, val_meter, cur_epoch, cfg):
     val_meter.iter_tic()
     top1_per_class = {}
     num_per_class = {}
+    ablation_queries = rescued = broken = ablation_correct = 0
 
     for cur_iter, task_dict in enumerate(val_loader):
         if cur_iter >= cfg.TRAIN.NUM_TEST_TASKS:
@@ -56,6 +57,13 @@ def test_epoch(val_loader, model, val_meter, cur_epoch, cfg):
         # Compute the errors.
         labels = task_dict['target_labels']
         preds = target_logits
+        if "logits_without_cross_attention" in model_dict and misc.get_num_gpus(cfg) <= 1:
+            without_residual = model_dict["logits_without_cross_attention"].argmax(1) == labels
+            with_residual = preds.argmax(1) == labels
+            ablation_queries += labels.numel()
+            ablation_correct += without_residual.sum().item()
+            rescued += (with_residual & ~without_residual).sum().item()
+            broken += (without_residual & ~with_residual).sum().item()
         num_topks_correct = metrics.topks_correct(preds, task_dict['target_labels'], (1, 5))
         _top_max_k_vals, top_max_k_inds = torch.topk(preds, 1, dim=1, largest=True, sorted=True)
         for index, score in enumerate(top_max_k_inds):
@@ -86,6 +94,13 @@ def test_epoch(val_loader, model, val_meter, cur_epoch, cfg):
 
     # Log epoch stats.
     val_meter.log_epoch_stats(cur_epoch)
+    if ablation_queries:
+        logger.info(
+            "Cross-attention ablation (%d-shot): residual-zero accuracy=%.4f, "
+            "rescued=%d, broken=%d, queries=%d",
+            cfg.SUPPORT_SHOT, 100.0 * ablation_correct / ablation_queries,
+            rescued, broken, ablation_queries,
+        )
     for perclass in top1_per_class:
         # top1_per_class[perclass] = num_per_class[perclass]
         logger.info("class: {}, acc: {}".format(perclass, top1_per_class[perclass] / num_per_class[perclass]))
@@ -105,6 +120,7 @@ def test_few_shot(cfg):
 
     # Setup logging format.
     logging.setup_logging(cfg, cfg.TEST.LOG_FILE)
+    logger.info("Evaluating %d-shot episodes", cfg.SUPPORT_SHOT)
 
     # Print config.
     if cfg.LOG_CONFIG_INFO:

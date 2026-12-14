@@ -138,16 +138,19 @@ output directory.
 
 | Field | Record |
 | --- | --- |
-| Status | Planned, unresolved |
+| Status | Completed and evaluated on SSv2-Full; positive against the matched control, but below the historical reference |
 | Failure mode | The prior cross-attention checkpoint retained a 5-shot deficit with its residual disabled. In fixed-clip inference the original dual model scored 67.430 / 82.196, the candidate 66.604 / 81.182, and the candidate with its residual zeroed 66.328 / 80.896. Different training manifests and initialization draws confounded the earlier runs. |
 | Hypothesis | Under identical starting weights and episodes, enabling the existing residual may change how the shared adapter and two matchers train. Compare both arms with the residual on as trained, then zero only the trained candidate residual on the same inputs to localize the difference. |
 | Prior work checked | Reuses the class-conditioned cross-attention implementation from `d013186`. The fixed-clip diagnosis also measured a 5-shot loss from plain per-support mean/max in Bi-MHM. No new matcher or support aggregator is proposed. |
 | Base / branch | Local `main_old` at `6dc146acdfad90eba56a3d01cbc86cb5a71d9bad`; `codex/main-old-cross-attention-matched` |
-| Changed files | `models/base/adapter.py`, `runs/train_net_few_shot.py`, `runs/test_net_few_shot.py`, `datasets/base/builder.py`, `datasets/base/few_shot_dataset.py`, two full SSv2 configs and this ledger |
+| Changed files | `models/base/adapter.py`, `runs/train_net_few_shot.py`, `runs/test_net_few_shot.py`, `datasets/base/builder.py`, `datasets/base/few_shot_dataset.py`, `datasets/base/base_dataset.py`, two full SSv2 configs and this ledger |
 | Configs | `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_CROSS_ATTENTION_MATCHED_CONTROL.yaml` and `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_CROSS_ATTENTION_MATCHED.yaml` |
 | Output | `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_CROSS_ATTENTION_MATCHED_CONTROL` and `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_CROSS_ATTENTION_MATCHED` |
 | Protocol | SSv2-Full, model seed 18, training episode seed 1818, validation episode seed 2027, test episode seed 2026. 30,000 5-way/1-shot training tasks, validation every 10,000 tasks on `val_few_shot.txt`, final 1-shot/5-shot on `test_few_shot.txt`, 10,000 episodes per evaluation, no resume. Both arms use the same deterministic per-episode augmentation protocol and loader order. Legacy training still defaults to evaluating through the test route. |
-| Comparison | The only model/config intervention is enabling the existing cross-attention residual. Select by 1-shot validation; report both final shot scores. Historical fixed-clip scores are diagnostic context. |
+| Result | Control validation was `60.652 / 67.708 / 67.960%` at 10k / 20k / 30k tasks. Cross-attention validation was `62.034 / 67.734 / 68.314%`. Control test was `66.140 / 81.148%` for 1-shot / 5-shot. Cross-attention test was `66.678 / 81.752%`, giving `+0.538 / +0.604` percentage points against the matched control. The cross-attention residual ablation inside the candidate checkpoint scored `66.390%` and `81.438%`, so the residual itself contributed `+0.288 / +0.314` points within the candidate model. It rescued 950 and 646 queries and broke 806 and 489 queries for 1-shot and 5-shot respectively. |
+| Comparison | The only model/config intervention was enabling the existing cross-attention residual. Both arms used the same initialization hash, deterministic train/validation/test episodes, `val_few_shot.txt` for checkpoint selection, `test_few_shot.txt` for final testing, 30,000 training tasks, and 10,000 episodes per shot. The short-video interval sampler was fixed during this run to repeat the last frame when a video has fewer than 8 frames. |
+| Historical comparison | Against the historical dual-module result `67.426 / 82.338%`, the matched control was `-1.286 / -1.190` points and the cross-attention arm was `-0.748 / -0.586` points. The matched comparison supports a positive contribution from cross-attention under this protocol, but does not establish a new best result over the historical run. |
+| Run status / verdict | Completed with one clean training trajectory per arm, one best checkpoint per arm, sequential 1-shot and 5-shot tests, no traceback, no NaN, no decode error, and no missing checkpoint. `positive` against the matched control, `unresolved` for exceeding the historical reference. |
 
 
 ## Required record for the next innovation

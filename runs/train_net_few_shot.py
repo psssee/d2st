@@ -406,6 +406,8 @@ def train_few_shot(cfg):
         'proto_calib_alpha',
         'multi_velocity_matcher',
         'multi_velocity_alpha',
+        'class_conditioned_cross_attention',
+        'class_conditioned_cross_attention_alpha',
         'spatial_pattern_matcher',
         'spatial_pattern_alpha',
         'relation_matcher',

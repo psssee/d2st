@@ -12,6 +12,7 @@ from torch import nn, einsum
 from einops import rearrange
 from collections import OrderedDict
 import torchvision
+from models.base.class_conditioned_cross_attention import ClassConditionedCrossAttention
 
 from utils.registry import Registry
 
@@ -1193,6 +1194,23 @@ class ViT_CLIP(nn.Module):
             self.register_buffer(
                 "multi_velocity_logit_delta", torch.tensor(0.0), persistent=False
             )
+        self.class_conditioned_cross_attention_enable = (
+            hasattr(cfg, "CLASS_CONDITIONED_CROSS_ATTENTION")
+            and getattr(cfg.CLASS_CONDITIONED_CROSS_ATTENTION, "ENABLE", False)
+        )
+        if self.class_conditioned_cross_attention_enable:
+            cross_cfg = cfg.CLASS_CONDITIONED_CROSS_ATTENTION
+            with torch.random.fork_rng(devices=[]):
+                self.class_conditioned_cross_attention = ClassConditionedCrossAttention(
+                    dim=self.width,
+                    temperature=float(getattr(cross_cfg, "TEMPERATURE", 0.1)),
+                    distance_scale=float(
+                        getattr(cross_cfg, "DISTANCE_SCALE", 2 * self.num_frames)
+                    ),
+                )
+            self.class_conditioned_cross_attention_alpha = nn.Parameter(
+                torch.tensor(float(getattr(cross_cfg, "ALPHA_INIT", -4.0)))
+            )
         self.spatial_pattern_enable = (
             hasattr(cfg, "SPATIAL_PATTERN")
             and getattr(cfg.SPATIAL_PATTERN, "ENABLE", False)
@@ -1253,6 +1271,10 @@ class ViT_CLIP(nn.Module):
         if self.multi_velocity_enable:
             weights["multi_velocity"] = torch.sigmoid(
                 self.multi_velocity_alpha
+            ).detach().item()
+        if self.class_conditioned_cross_attention_enable:
+            weights["class_conditioned_cross_attention"] = torch.sigmoid(
+                self.class_conditioned_cross_attention_alpha
             ).detach().item()
         if self.spatial_pattern_enable:
             weights["spatial_pattern"] = torch.sigmoid(
@@ -1512,6 +1534,14 @@ class ViT_CLIP(nn.Module):
                 )
             )
 
+        class_conditioned_cross_attention_logits = None
+        if self.class_conditioned_cross_attention_enable:
+            class_conditioned_cross_attention_logits = self.class_conditioned_cross_attention(
+                support_features_raw,
+                query_features_raw,
+                support_labels,
+            )
+
         spatial_pattern_logits = None
         if self.spatial_pattern_enable:
             spatial_support_input = support_patch_features
@@ -1562,6 +1592,11 @@ class ViT_CLIP(nn.Module):
             multi_velocity_weight = torch.sigmoid(self.multi_velocity_alpha)
             logits = logits + multi_velocity_weight * (
                 multi_velocity_logits - base_logits.detach()
+            )
+        if class_conditioned_cross_attention_logits is not None:
+            cross_weight = torch.sigmoid(self.class_conditioned_cross_attention_alpha)
+            logits = logits + cross_weight * (
+                class_conditioned_cross_attention_logits - base_logits.detach()
             )
         logits_without_relation_match = logits
         if relation_match_logits is not None:

@@ -528,3 +528,44 @@ this run. Its CPU smoke test and gradient checks passed, but the experiment
 provides no evidence that query-level class competition improves this model.
 The result and logs are preserved and this direction should not be reused as
 a baseline.
+
+## 2026-12-23 — Velocity-magnitude residual for normalized motion matching
+
+### Pre-implementation record
+
+- Failure mode. `MULTI_VELOCITY` forms frame differences and immediately applies
+  feature normalization. This preserves motion direction but discards the norm of
+  the temporal change. The negative class-competition run reached only 65.854%
+  at 30k and 65.650/80.850 final 1/5-shot, so a new loss is not a useful rescue.
+  The prior dual model also has a direct representation gap because two actions
+  can have similar change directions at different speeds.
+- Hypothesis. Add an independent residual matcher over scalar speed sequences
+  computed from normalized frame features. Match log-scaled speed profiles at
+  velocities 1 and 2 with bidirectional OTAM. Preserve the existing direction
+  matcher and learn a small residual gate. This uses information currently
+  removed by `_motion_features` without changing the base or multi-velocity
+  outputs.
+- Prior directions checked. Existing `MULTI_VELOCITY` already matches normalized
+  directions. Ordered-local-relation motion magnitude was tested and negative,
+  but it operates on a different relation branch. Motion-guided token selection,
+  trajectory geometry, temporal alignment, support aggregation and cross-
+  attention branches are recorded as negative or unresolved. No prior branch
+  adds a scalar speed-profile residual to the active multi-velocity matcher.
+- Literature context. MPL, CVPR 2026, reports match-guided prototypes and a
+  cross-shot temporal aggregator. This experiment adopts neither component. It
+  tests the narrower representation hypothesis that discarded temporal-change
+  magnitude complements direction matching.
+- Base / branch. Exact `4179edae8b906ef691e6b1dba82ad65fc815c99e` three-module
+  ablation base. New branch `codex/main-old-velocity-magnitude-fusion`.
+- Changed files. `models/base/adapter.py`, `runs/train_net_few_shot.py`, full
+  candidate YAML and this ledger. The new branch is disabled unless its config
+  block is enabled.
+- Config. `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE.yaml`.
+  Output `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE`.
+  Seed 18, 30,000 training tasks, validation every 10,000 tasks, test episode
+  seed 2026 and final 1/5-shot tests of 10,000 episodes each. The legacy test
+  loader is used for training-time checkpoint selection.
+- Expected comparison. Match the archived dual-module reference under the same
+  protocol, 67.100/82.304 or the corrected three-module archive when available.
+  Expected evidence is raw 10k/20k/30k validation, final 1/5-shot accuracy,
+  fusion gate, speed-profile diagnostics and decode failures. Status planned.

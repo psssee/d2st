@@ -1,0 +1,530 @@
+# D2ST Innovation History
+
+Last full branch audit: 2026-12-18. Experiment ledger updated: 2026-12-18.
+Scope: all local and `origin/*` refs after
+`git fetch origin`, with `main_old` as the clean experiment base. This ledger
+must be read before proposing a new direction and updated before/after every
+new innovation.
+
+## Decision rules
+
+- A direction is **implemented** when code/config exists; it is **verified**
+  only when a matching log and protocol are available.
+- A control is a separate experiment, not evidence that the proposed module
+  helps. Compare against the same seed, checkpoint protocol, and episode seed.
+- The current SSv2-Full reference is `TASK_MATCH + MULTI_VELOCITY`, with the
+  recorded test result 67.426% (1-shot) / 82.338% (5-shot). This is a single
+  run, not a confidence interval.
+- Do not call a direction novel merely because its branch has a new name. Search
+  code, configs, docs, and output logs across all refs first.
+
+## Audited directions
+
+| Direction | What was actually implemented | Branch / commit | Evidence and status |
+| --- | --- | --- | --- |
+| `TASK_MATCH` | Episode task-aware matcher and learned residual gate | `main_old`, `7b0116a` lineage | Verified; part of the reference system |
+| `MULTI_VELOCITY` | Matcher using multiple temporal velocities | `main_old`, `b79c411` lineage | Verified; part of the reference system |
+| `TASK_MATCH + MULTI_VELOCITY` | Two-module residual fusion | `main_old` | Verified SSv2-Full: 67.426 / 82.338 |
+| FOCUS combinations | Existing FOCUS feature path combined with matcher modules | `main_old` configs | Verified on UCF101/HMDB51/SSv2; no consistent SSv2 gain over the two-module reference |
+| `PROTO_CALIB` | Episode prototype calibration; `nearest_contrastive` is inference-time prototype scoring, not a training InfoNCE loss | `main_old`, `PROTO_CALIB_V2` | Verified; SSv2 65.462 / 80.196, below reference |
+| Episode label propagation | Graph propagation over support/query episode features | `codex/main-old-episode-label-propagation`, `c3ee167` | Implemented and logged; not the proposed representation auxiliary loss; below reference in the recorded SSv2 run |
+| Episode-adaptive velocity | Episode-dependent velocity weights | `codex/main-old-episode-adaptive-velocity`, `b79c411` | Implemented; training log exists, no evidence of beating reference; treat as negative/unfinished, not new |
+| Reciprocal confidence matching | Reciprocal query/support confidence correction | `codex/main-old-reciprocal-confidence`, `80394a0` | Implemented and logged; prior experiment did not establish a gain |
+| Residual-scale fusion | Reparameterized/calibrated residual fusion | `codex/main-old-residual-scale-fusion`, `dd3a64c` | Implemented and logged; did not establish a gain |
+| Team/pattern matching | Alignment-free pattern tokens, residual branch, adaptive gate | `codex/main-old-team-pattern-matching`, `06ce924`; `codex/team-pattern-residual-rework`, `5a4047b`; `codex/team-pattern-adaptive-gate`, `4d5c3d9` | Verified negative on SSv2: pattern diversity collapsed or final validation stayed below 67.386 |
+| Spatial pattern | Spatial/pattern matcher and gate fixes | `main_old` / research branches | Verified negative or below reference; do not repackage as a new module |
+| Ordered local relation | Ordered local temporal relation + OTAM | `codex/main-old-ordered-local-relation`, `fcd5193` | Verified negative: 66.204 / 81.278 |
+| Ordered relation calibration | Bidirectional OTAM and residual scale calibration | `codex/main-old-ordered-local-relation-calibrated`, `1fee4c5` | Verified negative: 66.568 / 81.428 |
+| Ordered relation motion magnitude | Adds motion/acceleration magnitude features | `codex/main-old-ordered-local-relation-motion-magnitude`, `5c3f6a6` | Verified negative: 66.176 / 81.206 |
+| Temporal visual prompt | Training-time temporal visual prompt branch | `codex/main-old-temporal-visual-prompt`, `1edca3a` | Implemented and logged; no established gain |
+| Class-conditional semantic motion | Class-specific appearance/motion affinity and velocity router | `research/d2st-class-conditional-semantic-motion`, `d773971` | Implemented and logged with control; no established gain |
+| Query-adaptive fusion | Query-wise gate using margins/entropy and calibrated branch disagreement | `research/d2st-adaptive-fusion`, `9c3dc90` | Implemented; no established gain over matched control |
+| Core temporal alignment | Stable temporal alignment matcher | `research/d2st-core-temporal-alignment`, `ef96414` | Implemented/logged; no established gain |
+| Support aggregation | Compare support videos before class aggregation | `research/d2st-support-aggregation`, `80d4485` | Implemented/logged; no established gain |
+| Soft Bi-MHM | Softened bidirectional matching / temperature variants | `research/d2st-soft-bimhm`, `5317ea9` | Implemented/logged; no established gain |
+| Trajectory geometry | Trajectory geometry/local interaction matcher | `research/d2st-trajectory-geometry`, `cf84f40` | Implemented/logged; recorded SSv2 validation 66.088 and test 1/5-shot 66.020 / 81.468, below reference |
+| Layerwise spatiotemporal adapter | Depth-dependent spatial/temporal adapter routing | `research/d2st-layerwise-spatiotemporal-adapter`, `920ea29` | Implemented with control and logs; no established gain |
+| Motion-guided token selection | Motion-guided action token selector | `research/d2st-motion-guided-token-selection`, `2e58b49` | Implemented/logged; recorded SSv2 validation 65.840 and test 1/5-shot 66.058 / 81.198, below reference |
+| Frame-selector triplet/matchability losses | Triplet, class CE, and matchability objectives for BiMHM frame selector | `codex/main-old-baseline-after-exclusion` lineage | Implemented, but this is a separate frame-selector objective, not an episode classifier representation loss |
+| Class-conditioned cross-attention | Query-frame to class-prototype cross-attention with learned residual logit gate | `codex/main-old-class-conditioned-cross-attention`; later three-module comparison on `codex/original-best-three-module` | Three-module run 67.182 / 81.962; matched dual-module ablation without cross-attention 67.100 / 82.304. No consistent gain. Logs also exposed a 6-frame short-video sampling bug affecting one train-listed and one test-listed clip. Treat the tiny differences as unresolved until rerun with corrected sampling. |
+
+## Completed direction: episode representation separation
+
+**Question:** has a training-only episode-level intra/inter-class
+information-maximization or supervised-contrastive/prototype-margin loss been
+implemented for the `TASK_MATCH + MULTI_VELOCITY` classifier representation?
+
+**Historical audit conclusion:** before implementation, no exact implementation
+was found. The later experiment below records the implementation and its result.
+The repository search
+found no `InfoNCE`, `SupCon`, mutual-information, or intra/inter-class auxiliary
+loss in `runs/train_net_few_shot.py` or the main adapter path. The nearest
+matches are deliberately excluded from the “done” label:
+
+1. Frame-selector triplet loss acts on selected frame distances.
+2. `PROTO_CALIB_V2` `nearest_contrastive` changes prototype scoring at inference,
+   without adding a representation-training objective.
+3. Episode label propagation refines episode logits after feature extraction;
+   it is graph-based inference/refinement, not the proposed loss.
+
+At implementation time this direction had **not yet been tested**, and it is
+also not proof of novelty relative to the literature. The loss formula
+previously discussed (`L_ce + lambda_intra L_same + lambda_inter L_different`)
+is our adaptation hypothesis, not a verified reproduction of any cited paper.
+It was isolated on a new branch from `main_old` with a dedicated config and
+output directory.
+
+### Implementation record — 2026-12-07
+
+| Field | Record |
+| --- | --- |
+| Status | Implemented and evaluated on SSv2-Full; negative against the recorded reference in this single run |
+| Hypothesis | A supervised contrastive objective over support and query video embeddings in each training episode will pull same-action representations together and separate different-action representations, complementing the existing episode matcher and class-level CE. |
+| Base / branch | Local `main_old` at `6dc146a`; `codex/main-old-episode-representation-separation` |
+| Changed files | `models/base/adapter.py`, `runs/train_net_few_shot.py`, dedicated SSv2 config, implementation notes |
+| Config | `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION.yaml` |
+| Output | `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION` |
+| Training protocol | SSv2-Full, seed 18, 5-way/1-shot training, 1 query/class, 30,000 tasks, validation every 10,000 tasks; loss weight 0.1, temperature 0.07. Test episode seed 2026, 10,000 episodes per shot, best checkpoint selected by training-time validation. |
+| Result | Train validation 60.142 / 65.848 / 66.466 at 10k / 20k / 30k tasks. Test 1-shot/5-shot 66.412 / 81.316. Against the recorded reference 67.426 / 82.338, deltas are -1.014 / -1.022 percentage points. Negative for this run. |
+| Artifacts | `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_SEPARATION/train.log`, `test.log` |
+| Run history | `train.log` contains an earlier run with evaluations at 10k/20k (58.392 / 65.840), followed by a fresh run (`AUTO_RESUME=false`) that completed 30k tasks. The metrics above use the complete run. |
+| Protocol caveat | `train_net_few_shot.py` builds the training-time validation loader with split `test`, and `few_shot_dataset.py` maps every non-train split to `test_few_shot.txt`. Thus the best checkpoint was selected using test-list episodes, so the test scores are not an independent held-out estimate. The recorded reference used the same legacy route, which permits a same-protocol comparison but does not remove the leakage. |
+| Test metric mapping | The two test invocations follow `TEST.SHOT: [1, 5]`, so their scores map in order to 1-shot and 5-shot. The config dump prints the original top-level `SUPPORT_SHOT` value for both invocations because `Config.dump()` serializes the original dictionary, while the launcher sets the runtime attribute for each run. |
+
+### 2026-12-08 - Late decay of episode representation loss
+
+| Field | Record |
+| --- | --- |
+| Status | Completed; negative for the primary comparison, with duplicate-run contamination noted |
+| Hypothesis | Preserve the fixed 0.1 episode representation loss early, then reduce it after task 20,000 to reduce possible late interference. |
+| Base / branch | Local `main_old` at `6dc146a`; `codex/main-old-episode-representation-decay` |
+| Config / output | `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_DECAY.yaml`; `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_REPRESENTATION_DECAY` |
+| Training result | Two overlapping launches wrote the same log. Readable validation sequences were Run A `59.566 / 65.644 / 66.426%` and Run B `57.978 / 65.626 / 66.476%` at 10k / 20k / 30k. The fixed-weight reference was `60.142 / 65.848 / 66.466%`. |
+| Final test | The server's test-only run scored 66.560% / 81.552% on 1-shot / 5-shot using the shared `checkpoint_best.pyth`, 10,000 episodes per shot, and episode seed 2026. The test log and config are in commit `19aeb2c` on the decay branch. |
+| Verdict | Negative against the dual-module reference (67.426% / 82.338%). The overlapping runs and shared checkpoint path limit conclusions about the effect of decay. |
+
+### 2026-12-10 - Episode-conditioned feature normalization
+
+| Field | Record |
+| --- | --- |
+| Status | Completed and evaluated on SSv2-Full; negative against the recorded reference |
+| Hypothesis | The two reference matchers consume raw CLIP frame features whose episode-specific appearance statistics can shift between support and query videos. A support-only per-dimension normalization, blended through a small residual gate, may reduce this shift before both `TASK_MATCH` and `MULTI_VELOCITY` compute distances. |
+| Prior work checked | The ledger contains prototype logit calibration, support aggregation, query-adaptive fusion, episode-adaptive velocity, and representation losses. None performs support-statistics normalization of shared frame features before the reference matchers. |
+| Base / branch | Local `main_old` at `6dc146a`; `codex/main-old-episode-conditioned-normalization` |
+| Changed files | `AGENTS.md`, `models/base/adapter.py`, dedicated SSv2 config, innovation ledger |
+| Config / output | `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_EPISODE_CONDITIONED_NORM.yaml`; `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_CONDITIONED_NORM` |
+| Protocol | SSv2-Full, training seed 18, evaluation episode seed 2026, 5-way/1-shot training, 30,000 tasks, validation every 10,000 tasks, `TEST.ENABLE: true`, 1-shot and 5-shot final testing. The existing training loop selects checkpoints through the legacy `test_few_shot.txt` loader route, so checkpoint selection is not independent of the final test list. |
+| Result | Training validation was `59.784 / 65.600 / 66.290%` at 10k / 20k / 30k tasks. Final test was `65.980% / 81.304%` for 1-shot / 5-shot. Against the recorded `TASK_MATCH + MULTI_VELOCITY` reference `67.426% / 82.338%`, deltas were `-1.446 / -1.034` percentage points. The learned normalization gate decreased from `0.007873` at 10k to `0.003778` at 30k, so the branch was effectively suppressed. |
+| Exact protocol | SSv2-Full, seed 18, 5-way/1-shot training, 1 query/class, 30,000 tasks, validation at 10,000-task intervals, episode seed 2026, 10,000 test episodes per shot, `TEST.ENABLE: true`, best checkpoint from `checkpoint_best.pyth`. The training-time validation route read `test_few_shot.txt`, matching the reference protocol but preventing an independent held-out claim. |
+| Run status / verdict | Completed without duplicate `Start epoch` entries, missing checkpoints, NaN, or traceback in the collected logs. `negative`. |
+
+## Required record for the next innovation
+
+Add a dated row before editing code with:
+
+- hypothesis and the specific failure mode it targets;
+- prior directions searched and why this is not a duplicate;
+- base commit (`main_old`), new branch, changed files, full config path;
+- seed, train-task count, validation/test episode seed, and output directory;
+- after training: validation values, 1-shot/5-shot values if tested, and a
+  verdict (`positive`, `negative`, `mixed`, or `unresolved`).
+
+Do not delete negative rows. A direction that is only implemented or only has a
+partial log must not be presented as a successful experiment.
+
+## 2026-12-18 — Attention literature and local-history audit
+
+This scan is a candidate-selection note, not a claim that any paper's method
+has been reproduced. Search focused on few-shot action recognition and
+attention, and candidates were cross-checked against the audited branches and
+the current three-module result.
+
+| Candidate | Literature evidence | Fit and overlap with this repository | Decision |
+| --- | --- | --- | --- |
+| Task-level self-attention across support/query videos | Task-Adapter (Cao et al., 2024) reuses frozen image-backbone self-attention to exchange task context across videos. https://arxiv.org/abs/2408.00249 | Mechanistically overlaps the current episode-conditioned `TASK_MATCH` branch, which already generates task-specific matching context. A direct transplant risks duplicating the same episode-conditioning signal. | Do not add as a new module without a representation-level ablation demonstrating a distinct signal. |
+| Joint image-instance spatial-temporal attention | I2ST (Qian et al., 2025) adds action-related object/instance features and jointly attends to frame and instance representations. https://arxiv.org/abs/2503.14430 | It targets foreground/background dilution, which is not explicitly handled by the current frame-level matching heads. It requires region/instance features or an external segmentation/instance extraction path, absent from the current adapter. It is not a drop-in attention-only parameter change. | Plausible separate direction only if an instance feature source can be added and evaluated as a controlled pipeline. |
+| Semantic-temporal cross-attention | STAR (Liu et al., 2026) aligns frame features with temporal semantic cues and refines class prototypes with temporal-aware sequence modeling. https://arxiv.org/abs/2605.13202 | The repository already tested class-conditional semantic motion and temporal visual prompts without establishing a gain. STAR's external temporal descriptions and Mamba-style refiner would be a broader system, with substantial overlap in semantic/motion conditioning. | Do not adopt as a small attention replacement. Revisit only with an explicit component-level novelty map and a cleaned evaluation protocol. |
+| Trajectory-aligned or relational trajectory tokens | TAT (Kumar et al., 2024) and Trokens (Kumar et al., 2025) use point trajectories and trajectory tokens. https://arxiv.org/abs/2407.18249 ; https://arxiv.org/abs/2508.03695 | The repo already contains trajectory geometry, ordered local relation, motion-guided token selection, and pattern-token experiments. These papers are relevant prior art, but another trajectory-attention variant would overlap heavily with tested branches. | Do not recommend as a fresh module without a concrete difference in input representation and a verified prior-art comparison. |
+
+### Current evidence and next decision
+
+The class-conditioned cross-attention module reads frame-level query features,
+attends to per-class mean support prototypes, then turns the attended features
+into a frame-matching score. Its learnable residual fusion weight is small
+(about 0.0256–0.0349 during the three-module run). In the matched experiment,
+the complete model scored 67.182 / 81.962 and the leave-cross-attention-out
+model scored 67.100 / 82.304. This does not support a stable gain from the
+module in its current form.
+
+Before further attention experiments, repair and test the short-video sampling
+edge case in an isolated data-pipeline branch. On the server, `113474.webm` and
+`96464.webm` each decode successfully to six frames, while this experiment
+requests eight. The existing high-sampling-rate sampler computes
+`vid_length // num_frames`, producing a zero segment width for these clips,
+then the dataset path falls back to a zero tensor. The files are listed in
+`test_few_shot.txt` and `train_few_shot.txt`, respectively. Keep the recorded
+results as historical evidence, but do not tune attention based on sub-0.4 pp
+differences until the sampling behavior is consistent.
+
+Among alternative attention directions, instance-aware spatial attention has
+the clearest distinct target in this architecture, but it needs reliable
+instance/region features and a matched control. Current image-level features
+alone are insufficient to claim an implementation of I2ST. The simpler
+task-level, semantic-temporal, and trajectory-attention candidates overlap
+with mechanisms already tested here. No new attention module is approved by
+this audit alone.
+
+## 2026-12-18 — Adaptive patch-region attention audit and pilot plan
+
+### Prior-work audit
+
+The exact action-instance extraction plus image-instance spatial-temporal
+attention mechanism has **not** been implemented in the audited local or remote
+branches. A nearby direction has been tested: `SPATIAL_PATTERN` pools CLIP ViT
+patch tokens into fixed 2x2 grid cells and compares class pattern prototypes.
+Its SSv2 results were below the dual-module reference. That experiment is
+spatial patch-pattern matching, not action-instance discovery or adaptive
+region assignment.
+
+The proposed pilot uses content-adaptive soft region slots over existing CLIP
+patch tokens, then compares query-region tokens with support class region
+tokens. This differs from the fixed grid pooling in `SPATIAL_PATTERN`, while
+remaining a proxy for instances. It does not use a detector, segmentation
+mask, or claim true object-instance segmentation. The closest literature is
+I2ST (Qian et al., 2025), which explicitly perceives action-related instances
+and jointly attends to image and instance features. Its reported mechanism
+depends on instance features from a text-guided segmentation path, which this
+pilot does not reproduce. https://arxiv.org/abs/2503.14430
+
+Other checked neighbors include Task-Adapter (task-level support/query context,
+overlapping with `TASK_MATCH`), STAR (semantic-temporal alignment, overlapping
+with prior semantic-motion and temporal-prompt experiments), and TAT/Trokens
+(trajectory tokens, overlapping with prior trajectory and motion-token
+branches). Their references and distinctions are recorded above.
+
+### Implementation and evaluation plan — not yet evaluated
+
+| Field | Plan |
+| --- | --- |
+| Failure mode | Frame-level CLS matching may suppress localized object/contact cues and mix them with background. Existing fixed-grid patch pooling does not adapt region boundaries to image content. |
+| Hypothesis | Content-adaptive soft region slots over CLIP patch tokens can form a small set of query/support region descriptors. Matching these within each support class can add localized appearance evidence complementary to temporal `TASK_MATCH + MULTI_VELOCITY`. |
+| Prior directions checked | `SPATIAL_PATTERN` fixed 2x2 grid pooling (negative); motion-guided token selection; trajectory geometry; ordered local relations; class-conditioned cross-attention (no stable gain). Exact adaptive instance-region attention was not found in code/config/docs/logs across local and origin branches. |
+| Literature distinction | I2ST (Qian et al., 2025) uses action-instance features from a segmentation model. This pilot uses differentiable soft region slots over the existing CLIP patch features and makes no claim of true segmented instances or reproduction of I2ST. |
+| Base / branch | `main_old` at `6dc146acdfad90eba56a3d01cbc86cb5a71d9bad`; `codex/main-old-instance-spatial-attention` |
+| Implemented changes | `models/base/instance_spatial_attention.py` adds four content-adaptive soft region slots and support/query region attention; `models/base/adapter.py` adds a residual branch and diagnostics; `runs/train_net_few_shot.py` keeps the new matcher and fusion scalar trainable and logs slot usage/assignment entropy; `datasets/base/base_dataset.py` fixes zero-width sampling for videos shorter than the requested frame count; `tests/test_instance_spatial_attention.py` and `tests/test_short_video_sampling.py` cover matcher shapes/gradients and the 6-frame/8-frame sampler case. |
+| Config / output | Candidate: `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_INSTANCE_SPATIAL_ATTENTION.yaml`; `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_INSTANCE_SPATIAL_ATTENTION`. Matched control: `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_INSTANCE_SPATIAL_ATTENTION_CONTROL.yaml`; `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_INSTANCE_SPATIAL_ATTENTION_CONTROL`. |
+| Planned protocol | SSv2-Full; training seed 18; 5-way/1-shot training; 30,000 tasks; 10,000-task evaluation interval; test episode seed 2026; 1-shot and 5-shot test. Preserve the current full config and disclose the legacy training-time test-list evaluation route. |
+| Required comparison | Run the corrected dual-module control and this candidate with otherwise identical settings. Existing 67.426/82.338 result remains a historical reference because its short clips could be replaced by zero tensors. |
+| Expected evidence | Raw train-time evaluation and final 1-shot/5-shot metrics; region assignment utilization/collapse diagnostics; decode failures; exact comparison against the corrected control. |
+| Status | Code and configs implemented on this branch. Runtime tests and experiments have not yet run, so effectiveness is unresolved. The local Python environment has no PyTorch installed. |
+
+## 2026-12-18 — Migration to the original three-module experiment directory
+
+The historical entries above were migrated from the earlier working clone so
+future work can check completed and negative directions before proposing another
+module. Their branch names, protocols, and results describe those original runs.
+
+### Active instance-spatial-attention experiment in this directory
+
+| Field | Record |
+| --- | --- |
+| Working directory | /mnt/data/yanyi2025/lrc/code/D2ST-original-best-three-module |
+| Base / branch | Original three-module snapshot 4179edae8b906ef691e6b1dba82ad65fc815c99e; codex/original-best-three-instance-spatial-attention |
+| Baseline | Existing TASK_MATCH + MULTI_VELOCITY + CLASS_CONDITIONED_CROSS_ATTENTION result and logs in output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_CLASS_CONDITIONED_CROSS_ATTENTION_THREE_MODULES. Historical test result: 67.182% / 81.962% (1-shot / 5-shot). |
+| Hypothesis | Content-adaptive soft regions pooled from existing CLIP patch features may preserve localized object/contact evidence alongside the three existing episode/video matching modules. These regions are proxies and are not segmented action instances. |
+| Prior directions checked | Consult the complete audited-direction table above. Closest spatial work is fixed-grid SPATIAL_PATTERN, which was negative. Exact adaptive patch-region slots are distinct from fixed-grid pooling. |
+| Data and training pipeline | Preserve this directory's baseline source and existing sampling behavior for protocol consistency. Do not port the sampler change from the earlier working clone into this experiment. |
+| Candidate config / output | config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_CLASS_CONDITIONED_CROSS_ATTENTION_INSTANCE_SPATIAL_ATTENTION.yaml; output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_CLASS_CONDITIONED_CROSS_ATTENTION_INSTANCE_SPATIAL_ATTENTION. |
+| Changed files | models/base/instance_spatial_attention.py; models/base/adapter.py; runs/train_net_few_shot.py; tests/test_instance_spatial_attention.py; candidate YAML; AGENTS.md; this ledger. The dataset sampler is unchanged. |
+| Protocol | Copy the full TASK_MATCH + MULTI_VELOCITY config, retain the original three-module switches and SSv2-Full protocol, and add only the instance-spatial module plus a unique output directory. Training and test remain enabled, seed 18, 30,000 tasks, validation every 10,000 tasks, episode seed 2026, test shots 1 and 5. |
+| Expected comparison | Candidate versus the existing completed three-module run above, using its matching config, checkpoint selection, and episode protocol. |
+| Status | The matcher, adapter wiring, trainable-parameter markers, diagnostics, full candidate config, and shape/gradient test are implemented in this branch. Python syntax and YAML checks passed, and the matcher shape/gradient smoke check passed when called directly in the d2st environment. Pytest is not installed there. Training started on 2026-12-18 at 11:54 server time; final metrics remain unresolved. The data sampler is unchanged. Existing baseline outputs and .three-module-ablation/ files are preserved. |
+
+### Server launch preparation
+
+- Original source and four completed ablation logs are archived locally in
+  commit 019bfb29bad48c2d535c359c8457182aa30e9e16, tagged
+  original-best-three-results-20261218.
+- The candidate retains all three existing modules and adds adaptive patch-region
+  attention. It is a four-module pilot compared with the existing three-module run.
+- Preflight completed on the server. GPU 1 was idle, no training Python process
+  was active, and tmux d2st was at a shell prompt. The candidate output directory
+  was unused. Python compilation, matcher forward/backward smoke check, and the
+  repository's complete Config loader passed.
+- Run command from the directory recorded above is
+  `CUDA_VISIBLE_DEVICES=1 /home/gis007/.conda/envs/d2st/bin/python -u runs/run.py --cfg config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_CLASS_CONDITIONED_CROSS_ATTENTION_INSTANCE_SPATIAL_ATTENTION.yaml`.
+- Launch target is tmux d2st:0.0. Console output is saved as console.log in the
+  candidate OUTPUT_DIR alongside train.log and the later test.log.
+- Training uses the existing legacy test-list route for checkpoint selection.
+  Candidate results are unresolved until matching training and final testing finish.
+
+### Launch verified on 2026-12-18
+
+Source/config snapshot: e41f432. The run started at 11:54 server time in tmux d2st:0.0, with main PID 609638 on GPU 1. At 11:55:53, train.log reported task 200/30000, loss 9.896006, learning rate 0.000253, and training top-1 accuracy 34.8%. GPU utilization was 93%. These are initial training measurements. Validation and final test metrics are pending.
+
+### Completed spatial attention run
+
+- Status: completed on 2026-12-18. Verdict: negative against the archived
+  three-module run under the legacy protocol, with data-loading errors.
+- Training-time test-list evaluation at 10k/20k/30k: 59.368%, 65.534%,
+  66.110% (train.log lines 583, 702, 822). Final 1-shot/5-shot: 66.000%,
+  80.738% (test.log lines 433, 931), using the best checkpoint.
+- Archived three-module test scores: 67.182%, 81.962%. Candidate differences
+  are -1.182 and -1.224 percentage points. The console logged 83
+  UnboundLocalError messages from the dataset path. Their effect on accuracy
+  is unresolved. The sampler and evaluation route were kept as in the baseline.
+
+## 2026-12-21 - Q/K normalization inside class-conditioned cross-attention
+
+- Status: completed on the GPU 1 rerun, negative for this comparison. Branch: codex/original-best-three-cross-attention-qknorm.
+  Base: 019bfb29bad48c2d535c359c8457182aa30e9e16 (original-best-three-results-20261218).
+- Hypothesis: the fixed-temperature dot product makes attention weights depend
+  on projected feature norms. Normalize projected Q and K before softmax and
+  learn a positive cosine scale. Keep the value path and final frame matching.
+- Prior work checked: original cross-attention, matched residual ablation,
+  support aggregation, and adaptive spatial slots. The audited refs did not
+  show this change inside the class-conditioned matcher's score calculation.
+- Source: Henry et al., Findings of EMNLP 2020, peer-reviewed,
+  https://aclanthology.org/2020.findings-emnlp.379/. Transfer the pre-softmax
+  Q/K normalization and learned scale to class-conditioned frame attention.
+- Files: models/base/class_conditioned_cross_attention.py, models/base/adapter.py,
+  candidate config, and this ledger.
+- Config: config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_CLASS_CONDITIONED_CROSS_ATTENTION_QKNORM.yaml
+- Output: output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_CLASS_CONDITIONED_CROSS_ATTENTION_QKNORM
+- Protocol: SSv2-Full, seed 18, 30,000 training tasks, evaluation every 10,000,
+  10,000 episodes per shot, test seed 2026, shots 1 and 5, no resume. Legacy
+  test-list checkpoint selection and original short-video sampling are retained.
+- Comparison: archived original three-module run (67.182% / 81.962%). Check
+  whether 5-shot improves while preserving 1-shot under the same protocol.
+- Verification: Python compilation and CPU 1-shot/5-shot forward/backward
+  passed. The default matcher is bitwise identical to the archived version
+  on the test inputs. Resolved configs differ only by the Q/K switch and
+  output directory. The learned scale starts at 10 and is capped at 100.
+- Launch plan: GPU 1, tmux d2st, from this experiment directory.
+  Run the candidate config with the d2st Python environment once GPU 1 is
+  idle. Verify test completion and compare decode warnings before drawing
+  conclusions. Record training and test metrics after the run.
+
+- Launch update (2026-12-21): GPU 0 became available while the GPU 1 queue
+  was still waiting. Stopped the pending queue before it created run outputs
+  and selected GPU 0 for the same candidate configuration and protocol.
+
+- GPU 1 rerun (2026-12-21): The user stopped the GPU 0 attempt. Its partial
+  logs remain in the original QKNORM output directory. Restart from scratch
+  with the same full config on GPU 1 and a separate output directory
+  output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_CLASS_CONDITIONED_CROSS_ATTENTION_QKNORM_GPU1_RERUN.
+  The GPU and output directory are the only config differences.
+
+### QKNorm results reviewed on 2026-12-22
+
+| SSv2-Full configuration | 10k evaluation | 20k evaluation | 30k evaluation | Final 1-shot | Final 5-shot |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TASK_MATCH + MULTI_VELOCITY | 61.164% | 66.256% | 67.202% | 67.100% | 82.304% |
+| Original cross-attention + dual modules | 60.668% | 65.938% | 67.230% | 67.182% | 81.962% |
+| QKNorm cross-attention + dual modules | 60.432% | 66.132% | 67.096% | 67.048% | 81.852% |
+
+- The GPU 1 rerun used commit 2adbde5 and completed 30,000 tasks, followed
+  by both final tests from checkpoint_best.pyth. See QKNORM_GPU1_RERUN
+  train.log lines 567, 686, 804 and test.log lines 425 and 915. The GPU 0
+  attempt has no completed evaluation and is excluded.
+- QKNorm fell by 0.134 / 0.110 percentage points against original
+  cross-attention and by 0.052 / 0.452 points against the dual-module
+  control. This is the outcome for one seed and the legacy test-list
+  checkpoint-selection protocol.
+- Each run's console had 83 dataset UnboundLocalError messages with
+  identical counts by evaluation phase. This shared issue limits accuracy
+  claims and gives no evidence of a QKNorm-specific data-loading failure.
+- The selected checkpoint's effective QK scale was 2.461 (initial 10),
+  and the final logged cross-attention residual weight was 0.039216
+  (original 0.034902). Neither scalar isolates the residual's effect.
+
+## 2026-12-22 - Isolate the cross-attention gradient into shared features
+
+Branch `codex/original-best-three-cross-attention-detach` starts at the
+archived three-module tag `original-best-three-results-20261218`, commit
+`019bfb29bad48c2d535c359c8457182aa30e9e16`. QKNorm results are archived on
+the previous branch at `02441ce`.
+
+### Evidence from the archived original checkpoints
+
+The fixed-clip diagnostic used one temporal draw per video (seed 20261211
+plus list index), 10,000 candidate episodes per shot (seed 18 + 2026 plus
+episode index), and identical inputs across all arms. Episodes containing
+the invalid video 113474 were excluded for this diagnostic. The batched
+scorer was checked against native forward with the residual on and off.
+See /mnt/data/yanyi2025/lrc/code/d2st-legacy-cross-eval.yGS8xjD1/summary.json
+and the adjacent evaluate.py and prediction files.
+
+| Shot | Valid episodes | Dual checkpoint | Three-module checkpoint, residual off | Residual on | Corrected / broken |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 9986 | 66.976% | 66.932% | 67.120% | 896 / 802 |
+| 5 | 9945 | 82.061% | 81.490% | 81.876% | 656 / 464 |
+
+Within the original three-module checkpoint, the 5-shot residual contribution
+was +0.386 pp (paired episode bootstrap 95% interval +0.249 to +0.525).
+Relative to the dual checkpoint, the full model difference was -0.185 pp
+(interval -0.455 to +0.078). These intervals characterize episode variation
+for these checkpoints. The fixed-clip analysis is separate from official
+run metrics and cannot establish a training-gradient cause.
+
+### Experiment plan
+
+- Failure mode and hypothesis. Cross-attention helps at inference but its
+  training may degrade the shared features used by the other matchers.
+  Detach the support and query feature inputs only at the cross-attention
+  call. Train the head and residual scalar normally. The shared loss still
+  depends on the fused predictions, so indirect interaction remains.
+- Audited prior work includes raw cross-attention, the matched residual
+  ablation, QKNorm, adaptive spatial slots, confidence fusion and per-support
+  Bi-MHM. The original subtraction of detached base logits only stops the
+  baseline term. Input detachment was used for other optional heads.
+- Peer-reviewed context: [DeFRCN, ICCV 2021](https://openaccess.thecvf.com/content/ICCV2021/html/Qiao_DeFRCN_Decoupled_Faster_R-CNN_for_Few-Shot_Object_Detection_ICCV_2021_paper.html)
+  separates forward and backward behavior in few-shot detection.
+  [ConsMTL, CVPR 2025](https://openaccess.thecvf.com/content/CVPR2025/html/Qin_Towards_Consistent_Multi-Task_Learning_Unlocking_the_Potential_of_Task-Specific_Parameters_CVPR_2025_paper.html)
+  studies how task-specific parameters affect shared gradients. Here we test
+  a single branch boundary in one classification loss, with no auxiliary
+  objective, gradient aggregation or detector.
+- Files: models/base/adapter.py, full candidate YAML below, AGENTS.md and
+  docs/innovation_history.md carried forward from the archived experiment.
+- Config: config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_CLASS_CONDITIONED_CROSS_ATTENTION_DETACH_INPUT.yaml
+- Output: output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_CLASS_CONDITIONED_CROSS_ATTENTION_DETACH_INPUT
+- SSv2-Full, training seed 18, 5-way 1-shot training, 30,000 tasks, evaluation
+  every 10,000 tasks, no resume, best checkpoint, final 1/5-shot testing
+  with episode seed 2026 and 10,000 tasks per shot. Legacy evaluation uses
+  the test list for checkpoint selection. Keep original short-clip sampling.
+- Compare to the archived original three-module run (67.182 / 81.962)
+  and dual-module control (67.100 / 82.304) under the same protocol.
+  Goal: reduce the 5-shot deficit while preserving 1-shot.
+- Preflight passed. The original checkpoint loads strictly. On fixed synthetic
+  1-shot and 5-shot feature tensors, the two settings produced identical logits
+  and matching gradients for the tested projection and gates. Both feature
+  gradients changed, and the head inputs were detached only in the candidate.
+  Resolved configs differ only by DETACH_INPUT and the output path.
+- Launch target: GPU 1 in tmux d2st:cross-detach, once available. Run training
+  and both tests in one invocation. Status: prepared, results unresolved.
+
+- Launch verified on 2026-12-22 at 16:41 server time, source snapshot
+  c163ba2, GPU 1, tmux d2st:cross-detach, PID 2669228. The single training
+  process logged DETACH_INPUT=true and reached 400/30000. Status: running,
+  unresolved. Training-time evaluations and both final tests are pending.
+
+#### Completed SSv2-Full result (2026-12-23 review)
+
+Training reached 30,000/30,000 tasks (seed 18). The legacy training-time
+1-shot evaluation reads the test list every 10,000 tasks. The best checkpoint
+was saved at 30,000 and loaded for both final tests (10,000 episodes per shot,
+episode seed 2026). All values below are accuracy percentages.
+
+| Run | 10k | 20k | 30k | Final 1-shot | Final 5-shot |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Matched dual | 61.164 | 66.256 | 67.202 | 67.100 | 82.304 |
+| Original cross-attention | 60.668 | 65.938 | 67.230 | 67.182 | 81.962 |
+| Detached cross-attention | 60.394 | 66.204 | 66.848 | 66.978 | 81.772 |
+
+Status: completed, negative for this run. Detachment gained 0.644 points
+from 20k to 30k, versus 0.946 for dual and 1.292 for original cross-attention.
+The temporary advantage over original cross-attention did not carry through
+to either final shot. One training seed cannot establish a gradient mechanism.
+The console contains sampling/decoding exceptions; their contribution is unknown.
+
+## 2026-12-23 - Class competition on the dual matcher's training scores
+
+- New server branch `codex/main-old-episode-class-competition` from local
+  `main_old` at `8c2de817f614e5636b0dd7951905ce346327fa10` (ancestry checked).
+  The previous archive is `fe832c7`. This experiment changes training of the
+  original dual matcher. No spatial or cross-attention branch is enabled.
+- Diagnosis used the archived WITHOUT_CROSS_ATTENTION checkpoint at 019bfb2
+  and fixed clips from the disjoint SSv2-Full val manifest. Frame seed
+  20261211 + index, episode seed 2044 + index. Scripts and logs on the server
+  are in `../d2st-val-geometry.zGKsDfan/`. These are diagnostic samples.
+  Early screens on the first 300 or 400 videos included cross-class density
+  correction, matching direction, support consensus and temporal alignment.
+  No clear improvement. On videos [400,900), 5,000 episodes at each shot,
+  changing the directional weights from 1:1 to 5:1 changed 5-shot from
+  82.256 to 82.288 (paired episode 95% bootstrap interval for change
+  [-0.152, +0.208] percentage points). Directional weighting is dropped.
+- On that same diagnostic slice, 16,701/25,000 queries were correct in
+  1-shot. For 1,178 of those a different-class query had higher probability
+  for the correct class (1,143 also selected that class). Corresponding
+  5-shot counts were 20,564 correct, 486 outranked and 467 collisions.
+  Row CE penalizes each mistake but does not directly rank the clips
+  competing for one support class. These counts motivate a hypothesis only.
+- Prior audit after fetch covered all refs and history of models, runs, YAML,
+  docs, logs. Prototype calibration, reciprocal frame confidence, episode
+  feature normalization, supervised embedding separation and decay, support
+  aggregation and label propagation differ from training the final fused
+  logits to rank queries within each class. No equivalent ranking loss found.
+- Peer-reviewed context: [P2A, CVPR 2026](https://openaccess.thecvf.com/content/CVPR2026/html/Qi_Protect_to_Adapt_Orthogonal_Subspace_Control_with_Ranked_Negative-Prompt_Curriculum_CVPR_2026_paper.html)
+  uses ranked language negatives. Here hard negatives come from labeled
+  videos in the training episode. [MPL, CVPR 2026](https://openaccess.thecvf.com/content/CVPR2026/html/Yang_MPL_Match-guided_Prototype_Learning_for_Few-shot_Action_Recognition_CVPR_2026_paper.html)
+  uses match-guided prototypes and cross-shot aggregation. We retain the
+  original prototype construction. [CLIP, ICML 2021](https://proceedings.mlr.press/v139/radford21a.html)
+  motivates supervision along both axes. Our reverse ranking uses class
+  log-odds computed within each query to remove arbitrary row score offsets.
+  The specific objective below is a local hypothesis.
+
+### Design decisions before implementation
+
+- For query i and class c let evidence be its logit minus logsumexp of
+  all other classes in row i. For each labeled positive, rank its evidence
+  above all different-label queries for that class with a softmax loss.
+  Same-label queries never compete. Average over positives. Preserve CE if
+  the episode has no negative queries. The objective uses training labels
+  only and prediction remains independent of other queries.
+- Use 0.75 episode CE + 0.25 ranking loss as a conservative initial mixture.
+  This is an unoptimized design choice. Keep the 64-way auxiliary coefficient
+  2.0, frame sampling, encoder, two matchers and evaluation code fixed.
+  TRAIN.CLASS_COMPETITION_WEIGHT defaults to zero for existing configs.
+- Files: `runs/train_net_few_shot.py`, the full YAML below, this ledger and
+  the transferred server AGENTS.md. Config:
+  `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_CLASS_COMPETITION.yaml`
+  Output: `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_CLASS_COMPETITION`
+- SSv2-Full, seed 18, 5-way 1-shot, 1 query per class, 30,000 tasks,
+  no resume. Original training-time test-list route every 10,000 tasks,
+  best checkpoint, final 1/5-shot tests of 10,000 episodes each with
+  episode seed 2026. Compare to the archived dual 67.100 / 82.304 after
+  confirming matching baseline settings. Check both shots and query
+  collisions. Status: planned, unresolved.
+
+### Preflight and second diagnostic slice
+
+On val indices [900,1500), the same strict probability comparison gave
+1,243/16,695 correct queries outranked at 1-shot and 558/20,549 at 5-shot.
+Of those, 1,207 and 534 top competitors also predicted that class. Report
+both rates among correct queries and accuracy when comparing a future run.
+The first and second slices have disjoint video IDs by manifest position.
+Only the specified slices were used. Extra cache extraction encountered
+the known empty sampling interval after 1,600 clips. No sampler change.
+
+Checked the full config against the saved dual config, including episode
+settings. Differences were the new loss weight, output path and omission
+of disabled cross-attention settings. Model-state and CPU RNG digests at
+initialization (seed 18) match the archived control built at 019bfb2.
+The dataset code and lists match. The old dual checkpoint loads strictly
+and its native 1/5-shot forward matches the diagnostic scorer. Entry-point
+expansion yields train, test 1-shot, test 5-shot. CPU training using four
+real training episodes produced finite losses and an optimizer update.
+Independent formula and gradient checks included permuted queries, several
+queries per class, one-class fallback, extreme logits, shift invariance and
+exact CE at zero weight. No candidate accuracy measured. GPU 1 scheduled
+via tmux d2st:competition on availability. Status: unresolved.
+
+### Completed class competition experiment — 2026-12-23
+
+The `codex/main-old-episode-class-competition` run completed from source
+`a1f3f78` with the full config and `TEST.ENABLE=true`. It used SSv2-Full,
+seed 18, 5-way/1-shot training, 30,000 tasks, validation every 10,000 tasks,
+and final 1/5-shot tests with episode seed 2026. The legacy training-time
+loader selected checkpoints through `test_few_shot.txt`.
+
+| Train validation | 10k | 20k | 30k |
+| --- | ---: | ---: | ---: |
+| 1-shot accuracy | 60.068 | 64.920 | 65.854 |
+
+Final test accuracy was **65.650% / 80.850%** for 1-shot / 5-shot. The
+archived same-protocol dual reference is **67.100% / 82.304%**. Deltas are
+-1.450 / -1.454 percentage points. The ranking loss is therefore negative in
+this run. Its CPU smoke test and gradient checks passed, but the experiment
+provides no evidence that query-level class competition improves this model.
+The result and logs are preserved and this direction should not be reused as
+a baseline.

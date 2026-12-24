@@ -586,3 +586,25 @@ and output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE_LABEL_FIX_TEST
 Keep seeds 18 and 2026, 10,000 episodes each for 1-shot and 5-shot.
 The user requested reuse of the original checkpoint. Retest results
 describe corrected inference with weights trained under the original bug.
+
+#### Corrected checkpoint-only retest result — 2026-12-24
+
+The support prototype bug was fixed by preserving \`unique_labels\` while using
+the original per-video \`labels\` for boolean masks. A synthetic test confirmed
+that shuffled 1-shot and 5-shot support videos produce the same logits as the
+unshuffled episode, with maximum numerical difference below 1e-6.
+
+No training was rerun. The original checkpoint
+\`output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE/checkpoints/checkpoint_best.pyth\`
+was loaded strictly with no unmatched keys. Test-only config:
+\`config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE_LABEL_FIX_TEST.yaml\`.
+Output:
+\`output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE_LABEL_FIX_TEST\`.
+
+Corrected checkpoint-only test results were 66.084% 1-shot and 81.176% 5-shot,
+using 10,000 episodes per shot and episode seed 2026. These scores describe
+inference after correcting the matcher, while the checkpoint was trained with
+the original buggy matcher. They must not be treated as a clean retrained
+candidate result. The test log contains 17 decode/sampling error records,
+including the known short-video sampling boundary and \`113474.webm\`; no
+checkpoint load mismatch was reported. Status: diagnostic, unresolved.

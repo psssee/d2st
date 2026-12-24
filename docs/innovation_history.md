@@ -569,3 +569,20 @@ a baseline.
   protocol, 67.100/82.304 or the corrected three-module archive when available.
   Expected evidence is raw 10k/20k/30k validation, final 1/5-shot accuracy,
   fusion gate, speed-profile diagnostics and decode failures. Status planned.
+
+### 2026-12-24 — Correct the support-label mask and retest the saved weights
+
+Original run at e6b1c3b completed 30,000 tasks with training-time 1-shot
+59.662 / 65.326 / 65.982% on the legacy test-list route. The 1-shot test
+logged 66.026%. The 5-shot test failed on a length-5 mask for 25 supports.
+The speed matcher overwrote per-video labels with unique class IDs. This
+also misassigned shuffled 1-shot supports during training and evaluation.
+Status unresolved. Preserve the original logs and best checkpoint.
+
+Repair the mask in models/base/adapter.py on the same experiment branch
+and compare grouped prototypes to manual class means. Test only, with
+config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE_LABEL_FIX_TEST.yaml
+and output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE_LABEL_FIX_TEST.
+Keep seeds 18 and 2026, 10,000 episodes each for 1-shot and 5-shot.
+The user requested reuse of the original checkpoint. Retest results
+describe corrected inference with weights trained under the original bug.

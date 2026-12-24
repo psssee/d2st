@@ -952,9 +952,9 @@ class D2STVelocityMagnitudeMatcher(nn.Module):
 
     @staticmethod
     def _class_prototypes(features, labels):
-        labels = torch.unique(labels, sorted=True)
+        unique_labels = torch.unique(labels, sorted=True)
         return torch.stack(
-            [features[labels == label].mean(dim=0) for label in labels], dim=0
+            [features[labels == label].mean(dim=0) for label in unique_labels], dim=0
         )
 
     def _speed(self, features, velocity):

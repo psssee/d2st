@@ -929,6 +929,72 @@ class D2STMultiVelocityMatcher(nn.Module):
         }
 
 
+class D2STVelocityMagnitudeMatcher(nn.Module):
+    """Match the temporal change magnitude discarded by normalized velocities."""
+
+    def __init__(self, num_frames, velocities=(1, 2), distance_scale=16.0,
+                 otam_lambda=0.5, log_scale=1.0):
+        super().__init__()
+        self.num_frames = int(num_frames)
+        self.velocities = tuple(
+            sorted({int(v) for v in velocities if 0 < int(v) < self.num_frames})
+        )
+        if not self.velocities:
+            raise ValueError("Velocity magnitude requires a valid velocity.")
+        self.distance_scale = float(distance_scale)
+        self.otam_lambda = max(float(otam_lambda), 1e-4)
+        self.log_scale = max(float(log_scale), 1e-6)
+        self.velocity_logits = nn.Parameter(
+            torch.zeros(len(self.velocities), dtype=torch.float32)
+        )
+        self.register_buffer("last_magnitude_delta", torch.tensor(0.0),
+                             persistent=False)
+
+    @staticmethod
+    def _class_prototypes(features, labels):
+        unique_labels = torch.unique(labels, sorted=True)
+        return torch.stack(
+            [features[labels == label].mean(dim=0) for label in unique_labels], dim=0
+        )
+
+    def _speed(self, features, velocity):
+        normalized = F.normalize(features, dim=-1, eps=1e-6)
+        delta = normalized[:, velocity:] - normalized[:, :-velocity]
+        return torch.log1p(delta.norm(dim=-1) * self.log_scale)
+
+    def forward(self, support_features, query_features, support_labels):
+        if support_features.ndim != 3 or query_features.ndim != 3:
+            raise ValueError("Velocity magnitude expects (B,T,D) features.")
+        if (support_features.shape[1] != self.num_frames
+                or query_features.shape[1] != self.num_frames):
+            raise ValueError("Velocity magnitude received an unexpected frame count.")
+        prototypes = self._class_prototypes(support_features, support_labels)
+        weights = F.softmax(self.velocity_logits, dim=0).to(query_features.dtype)
+        distances = []
+        deltas = []
+        for velocity in self.velocities:
+            query_speed = self._speed(query_features, velocity)
+            support_speed = self._speed(prototypes, velocity)
+            pair = (
+                query_speed[:, None, :, None] - support_speed[None, :, None, :]
+            ).abs()
+            forward = OTAM_dist(pair, lbda=self.otam_lambda)
+            reverse = OTAM_dist(pair.transpose(-1, -2), lbda=self.otam_lambda)
+            distances.append((forward + reverse) * (0.5 / query_speed.shape[1]))
+            deltas.append(query_speed.mean())
+        self.last_magnitude_delta.copy_(torch.stack(deltas).mean().detach())
+        distance = (torch.stack(distances) * weights[:, None, None]).sum(dim=0)
+        return -distance * self.distance_scale
+
+    def get_diagnostics(self):
+        return {
+            "magnitude_delta": self.last_magnitude_delta.detach().item(),
+            "velocity_weights": F.softmax(
+                self.velocity_logits.detach(), dim=0
+            ).tolist(),
+        }
+
+
 @HEAD_REGISTRY.register()
 class ViT_CLIP(nn.Module):
     def __init__(self, cfg):
@@ -1033,6 +1099,28 @@ class ViT_CLIP(nn.Module):
             self.register_buffer(
                 "multi_velocity_logit_delta", torch.tensor(0.0), persistent=False
             )
+        self.velocity_magnitude_enable = (
+            hasattr(cfg, "VELOCITY_MAGNITUDE")
+            and getattr(cfg.VELOCITY_MAGNITUDE, "ENABLE", False)
+        )
+        if self.velocity_magnitude_enable:
+            magnitude_cfg = cfg.VELOCITY_MAGNITUDE
+            self.velocity_magnitude_matcher = D2STVelocityMagnitudeMatcher(
+                num_frames=self.num_frames,
+                velocities=getattr(magnitude_cfg, "VELOCITIES", [1, 2]),
+                distance_scale=float(getattr(magnitude_cfg, "DISTANCE_SCALE", 16.0)),
+                otam_lambda=float(getattr(magnitude_cfg, "OTAM_LAMBDA", 0.5)),
+                log_scale=float(getattr(magnitude_cfg, "LOG_SCALE", 1.0)),
+            )
+            self.velocity_magnitude_alpha = nn.Parameter(
+                torch.tensor(float(getattr(magnitude_cfg, "ALPHA_INIT", -4.0)))
+            )
+            self.register_buffer(
+                "velocity_magnitude_logit_delta",
+                torch.tensor(0.0),
+                persistent=False,
+            )
+
         self.class_conditioned_cross_attention_enable = (
             hasattr(cfg, "CLASS_CONDITIONED_CROSS_ATTENTION")
             and getattr(cfg.CLASS_CONDITIONED_CROSS_ATTENTION, "ENABLE", False)
@@ -1067,6 +1155,10 @@ class ViT_CLIP(nn.Module):
         if self.multi_velocity_enable:
             weights["multi_velocity"] = torch.sigmoid(
                 self.multi_velocity_alpha
+            ).detach().item()
+        if self.velocity_magnitude_enable:
+            weights["velocity_magnitude"] = torch.sigmoid(
+                self.velocity_magnitude_alpha
             ).detach().item()
         if self.class_conditioned_cross_attention_enable:
             weights["class_conditioned_cross_attention"] = torch.sigmoid(
@@ -1258,6 +1350,19 @@ class ViT_CLIP(nn.Module):
                 )
             )
 
+        velocity_magnitude_logits = None
+        if self.velocity_magnitude_enable:
+            velocity_magnitude_logits = self.velocity_magnitude_matcher(
+                support_features_raw,
+                query_features_raw,
+                support_labels,
+            )
+            self.velocity_magnitude_logit_delta.copy_(
+                (velocity_magnitude_logits - base_logits).detach().abs().mean().to(
+                    self.velocity_magnitude_logit_delta
+                )
+            )
+
         class_conditioned_cross_attention_logits = None
         if self.class_conditioned_cross_attention_enable:
             class_conditioned_cross_attention_logits = self.class_conditioned_cross_attention(
@@ -1285,6 +1390,11 @@ class ViT_CLIP(nn.Module):
             multi_velocity_weight = torch.sigmoid(self.multi_velocity_alpha)
             logits = logits + multi_velocity_weight * (
                 multi_velocity_logits - base_logits.detach()
+            )
+        if velocity_magnitude_logits is not None:
+            magnitude_weight = torch.sigmoid(self.velocity_magnitude_alpha)
+            logits = logits + magnitude_weight * (
+                velocity_magnitude_logits - base_logits.detach()
             )
         if class_conditioned_cross_attention_logits is not None:
             cross_weight = torch.sigmoid(self.class_conditioned_cross_attention_alpha)

@@ -621,3 +621,34 @@ improved. The magnitude gate was 0.028387 / 0.022647 / 0.022014 at 10k / 20k /
 30k. Correcting inference alone added 0.058 points on 1-shot. The training
 misassignment prevents a verdict on correctly trained magnitude matching.
 Preserve the original train.log, test.log and console.log. No weights archived.
+
+## 2026-12-25 — Retrain with correct support labels in the velocity magnitude matcher
+
+- Base 4179edae8b906ef691e6b1dba82ad65fc815c99e on codex/velocity-magnitude-label-fix-retrain.
+  Prior records ce9af9c7db0350c2e6f0e925bc26aed427c54c34 on codex/main-old-velocity-magnitude-fusion.
+- Failure mode. Replacing shuffled support labels with sorted class indices
+  misassigned 1-shot prototypes and caused a mask length mismatch at 5-shot.
+  The b16f966 inference fix left the original training gradients unchanged.
+- Hypothesis. Using the true per-video labels throughout optimization may
+  let the existing speed residual contribute useful class evidence.
+  This is a controlled rerun of the mechanism described on December 23.
+  The audit of refs, model, configs, logs and ledger found the original run,
+  its checkpoint retest, ordered relation magnitude, cross attention and
+  class competition. No fresh corrected magnitude training was found.
+- Files. Reuse models/base/adapter.py and runs/train_net_few_shot.py from
+  ce9af9c. Preserve docs/three_module_ablation_results.md and update
+  docs/innovation_history.md. Only the output path changes in the original
+  full training configuration.
+- Configured in config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE_LABEL_FIX_RETRAIN.yaml
+- Output in output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE_LABEL_FIX_RETRAIN
+- SSv2-Full, seed 18, 5-way 1-shot, 30000 training tasks, both training
+  and testing enabled, no automatic resume or prior experiment weights.
+  Evaluate every 10000 tasks on the legacy test loader (test_few_shot.txt).
+  This selection is not independent validation. Keep the same short-clip
+  sampling limitation. Test checkpoint_best.pyth on 10000 episodes per shot,
+  episode seed 2026, shots [1, 5]. Target GPU 1 in tmux d2st:magnitude-fix.
+- Compare against 019bfb2 dual TASK_MATCH + MULTI_VELOCITY, training-time
+  61.164 / 66.256 / 67.202% and final tests 67.100 / 82.304%. The earlier
+  66.084 / 81.176% retest is diagnostic only. Check gate evolution, decoding
+  retries, input order, starts and final iteration counters before interpretation.
+  Status unresolved pending execution and complete logs.

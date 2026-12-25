@@ -589,22 +589,35 @@ describe corrected inference with weights trained under the original bug.
 
 #### Corrected checkpoint-only retest result — 2026-12-24
 
-The support prototype bug was fixed by preserving \`unique_labels\` while using
-the original per-video \`labels\` for boolean masks. A synthetic test confirmed
+The support prototype bug was fixed by preserving `unique_labels` while using
+the original per-video `labels` for boolean masks. A synthetic test confirmed
 that shuffled 1-shot and 5-shot support videos produce the same logits as the
 unshuffled episode, with maximum numerical difference below 1e-6.
 
 No training was rerun. The original checkpoint
-\`output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE/checkpoints/checkpoint_best.pyth\`
+`output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE/checkpoints/checkpoint_best.pyth`
 was loaded strictly with no unmatched keys. Test-only config:
-\`config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE_LABEL_FIX_TEST.yaml\`.
+`config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE_LABEL_FIX_TEST.yaml`.
 Output:
-\`output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE_LABEL_FIX_TEST\`.
+`output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE_LABEL_FIX_TEST`.
 
 Corrected checkpoint-only test results were 66.084% 1-shot and 81.176% 5-shot,
 using 10,000 episodes per shot and episode seed 2026. These scores describe
 inference after correcting the matcher, while the checkpoint was trained with
 the original buggy matcher. They must not be treated as a clean retrained
-candidate result. The test log contains 17 decode/sampling error records,
-including the known short-video sampling boundary and \`113474.webm\`; no
-checkpoint load mismatch was reported. Status: diagnostic, unresolved.
+candidate result. Recounted on 2026-12-25. The test log contains 69 'Error at decoding'
+records (13 direct records for 113474.webm plus 56 episode retries, 14 in
+1-shot and 55 in 5-shot). The archived dual test had the same counts.
+No checkpoint load mismatch was reported. Status: diagnostic, unresolved.
+
+#### 2026-12-25 — Archive original training and verify the diagnostic comparison
+
+Original e6b1c3b training logged one start and 150 ordered 200-task reports
+through 30,000, with no NaN or restart. The best checkpoint was saved at 30k.
+The original console preserves the 5-shot mask exception. The separate b16f966
+retest finished with exit code 0. Its 66.084 / 81.176% trails the 019bfb2 dual
+67.100 / 82.304% by 1.016 / 1.128 percentage points. Only 9 / 7 of 24 classes
+improved. The magnitude gate was 0.028387 / 0.022647 / 0.022014 at 10k / 20k /
+30k. Correcting inference alone added 0.058 points on 1-shot. The training
+misassignment prevents a verdict on correctly trained magnitude matching.
+Preserve the original train.log, test.log and console.log. No weights archived.

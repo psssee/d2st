@@ -652,3 +652,49 @@ Preserve the original train.log, test.log and console.log. No weights archived.
   66.084 / 81.176% retest is diagnostic only. Check gate evolution, decoding
   retries, input order, starts and final iteration counters before interpretation.
   Status unresolved pending execution and complete logs.
+
+#### 2026-12-27 — Completed corrected retraining on SSv2-Full
+
+Run f93151a waited for GPU 1, then ran on December 25 from 14:43:07 to
+22:37:29 CST with exit code 0. The command in the d2st environment was
+`python -u runs/run.py --cfg config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE_LABEL_FIX_RETRAIN.yaml`.
+The launcher and text logs are archived in the output directory above.
+Keep the weights on the server only.
+
+| Run | 10k | 20k | 30k | 1-shot test | 5-shot test |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dual baseline 019bfb2 | 61.164% | 66.256% | 67.202% | 67.100% | 82.304% |
+| Original weights, corrected inference only (ce9af9c archive) | — | — | — | 66.084% | 81.176% |
+| Corrected training and inference f93151a | 61.088% | 66.350% | 67.258% | 67.002% | 81.864% |
+
+- The resolved training configs for the dual baseline and retrain differ only
+  in output path and the disabled cross-attention / added magnitude sections.
+  Both use seed 18 and select the 30k best checkpoint on the legacy test
+  list. The 10k interval scores and final tests share this split. Each final
+  shot setting has 10,000 five-way episodes with episode seed 2026.
+- One start and 150 ordered training reports through 30,000. Each of the
+  three selection passes and two final tests has 50 ordered 200-task reports.
+  Both test loads of checkpoint_best.pyth had zero unmatched keys. No NaN,
+  infinite metrics, out-of-memory error or fatal exception was found.
+- The config dumps both show SUPPORT_SHOT 1 because Config.dump serializes
+  the original dictionary. Replaying _prepare_data without launching jobs
+  confirmed runtime shots 1 then 5. Retry logs independently show 2 then 6
+  sampled items per class including the query.
+- Both runs logged 44 training/selection and 69 test decoding records
+  (14 then 55). Each console shows 30 short-clip sampling ValueErrors
+  (96464.webm and 113474.webm) and 83 retry UnboundLocalErrors.
+  The cached path in get_seq returns index before assignment. The first
+  failure can substitute a zero tensor. These shared limitations remain.
+- The magnitude gate was 0.031727 / 0.026608 / 0.025677. The run did not
+  log separate magnitude speed profiles. Gate values alone cannot isolate
+  the branch contribution.
+- Compared with inference-only correction, retraining gained 0.918 / 0.688
+  percentage points. Compared with the dual baseline, it lost 0.098 / 0.440
+  points (relative changes of -0.146% / -0.535%). Only 9 / 24 and 8 / 24
+  classes improved respectively. In 5-shot, 15 of 50 corresponding 200-task
+  windows improved, one tied and 34 declined.
+- Verdict **negative** for adding the magnitude branch under this single-seed
+  protocol. The 0.056 point edge at 30k did not carry over to either final
+  test. Retain the dual baseline. A future controlled comparison should use
+  consistent short-clip handling and independent checkpoint selection for both
+  arms. The current run does not establish statistical significance.

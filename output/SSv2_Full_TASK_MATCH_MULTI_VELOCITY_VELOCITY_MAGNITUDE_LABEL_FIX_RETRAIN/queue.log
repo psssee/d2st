@@ -1,0 +1,4 @@
+2026-12-25T10:31:16+08:00 checking GPU 1, commit f93151a1118d9d1ef5ade2feea235509ccc1bcb9
+2026-12-25T10:31:16+08:00 waiting for GPU 1 to have no compute processes
+2026-12-25T14:43:07+08:00 starting config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_VELOCITY_MAGNITUDE_LABEL_FIX_RETRAIN.yaml
+2026-12-25T22:37:29+08:00 run finished

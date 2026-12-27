@@ -67,6 +67,13 @@ def _log_fusion_state(model):
                     for name, value in diagnostics.items()
                 ),
             )
+    if hasattr(fusion_module, "get_episode_keyframe_diagnostics"):
+        diagnostics = fusion_module.get_episode_keyframe_diagnostics()
+        if diagnostics:
+            logger.info(
+                "Episode keyframe selector: %s",
+                ", ".join("{}={:.6f}".format(name, value) for name, value in diagnostics.items()),
+            )
     if hasattr(fusion_module, "get_multi_velocity_diagnostics"):
         diagnostics = fusion_module.get_multi_velocity_diagnostics()
         if diagnostics:
@@ -349,6 +356,8 @@ def train_few_shot(cfg):
         'proto_calib_alpha',
         'multi_velocity_matcher',
         'multi_velocity_alpha',
+        'episode_keyframe_selector',
+        'episode_keyframe_alpha',
         'class_conditioned_cross_attention',
         'class_conditioned_cross_attention_alpha',
     )

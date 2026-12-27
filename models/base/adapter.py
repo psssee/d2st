@@ -929,6 +929,67 @@ class D2STMultiVelocityMatcher(nn.Module):
         }
 
 
+
+class D2STEpisodeKeyframeSelector(nn.Module):
+    """Small episode-conditioned soft keyframe weighting module."""
+
+    def __init__(self, num_frames, hidden_dim=16, temperature=0.7, weight_floor=0.4):
+        super().__init__()
+        self.num_frames = int(num_frames)
+        self.temperature = max(float(temperature), 1e-3)
+        self.weight_floor = min(max(float(weight_floor), 0.0), 0.95)
+        self.score_net = nn.Sequential(
+            nn.Linear(2, int(hidden_dim)), nn.GELU(), nn.Linear(int(hidden_dim), 1)
+        )
+        nn.init.zeros_(self.score_net[-1].weight)
+        nn.init.zeros_(self.score_net[-1].bias)
+
+    @staticmethod
+    def _standardize(value):
+        return (value - value.mean(dim=1, keepdim=True)) / (
+            value.std(dim=1, keepdim=True, unbiased=False) + 1e-6
+        )
+
+    def _motion_novelty(self, features):
+        normalized = F.normalize(features, dim=-1, eps=1e-6)
+        left = torch.cat([normalized[:, :1], normalized[:, :-1]], dim=1)
+        right = torch.cat([normalized[:, 1:], normalized[:, -1:]], dim=1)
+        context = F.normalize(0.5 * (left + right), dim=-1, eps=1e-6)
+        return 1.0 - (normalized * context).sum(dim=-1)
+
+    def _frame_scores(self, features, class_prototypes):
+        normalized = F.normalize(features, dim=-1, eps=1e-6)
+        similarity = torch.einsum('btd,cd->btc', normalized, class_prototypes).amax(dim=-1)
+        inputs = torch.stack([
+            self._standardize(self._motion_novelty(features)),
+            self._standardize(similarity),
+        ], dim=-1)
+        return self.score_net(inputs).squeeze(-1)
+
+    def forward(self, support_features, query_features, support_labels):
+        labels = support_labels.to(device=support_features.device)
+        unique_labels = torch.unique(labels, sorted=True)
+        prototypes = torch.stack([
+            F.normalize(support_features[labels == label].mean(dim=(0, 1)), dim=0, eps=1e-6)
+            for label in unique_labels
+        ])
+        return self._weights(self._frame_scores(support_features, prototypes)), self._weights(
+            self._frame_scores(query_features, prototypes)
+        )
+
+    def _weights(self, scores):
+        soft = torch.softmax(scores / self.temperature, dim=-1) * self.num_frames
+        return self.weight_floor + (1.0 - self.weight_floor) * soft
+
+    @staticmethod
+    def diagnostics(*weights):
+        merged = torch.cat([w.reshape(-1) for w in weights])
+        probability = merged / merged.sum().clamp_min(1e-6)
+        entropy = -(probability * probability.clamp_min(1e-8).log()).sum()
+        entropy = entropy / torch.log(torch.tensor(float(merged.numel()), device=merged.device))
+        return entropy.detach(), merged.max().detach()
+
+
 @HEAD_REGISTRY.register()
 class ViT_CLIP(nn.Module):
     def __init__(self, cfg):
@@ -1033,6 +1094,24 @@ class ViT_CLIP(nn.Module):
             self.register_buffer(
                 "multi_velocity_logit_delta", torch.tensor(0.0), persistent=False
             )
+        self.episode_keyframe_enable = (
+            hasattr(cfg, "EPISODE_KEYFRAME_SELECTOR")
+            and getattr(cfg.EPISODE_KEYFRAME_SELECTOR, "ENABLE", False)
+        )
+        if self.episode_keyframe_enable:
+            selector_cfg = cfg.EPISODE_KEYFRAME_SELECTOR
+            self.episode_keyframe_selector = D2STEpisodeKeyframeSelector(
+                num_frames=self.num_frames,
+                hidden_dim=int(getattr(selector_cfg, "HIDDEN_DIM", 16)),
+                temperature=float(getattr(selector_cfg, "TEMPERATURE", 0.7)),
+                weight_floor=float(getattr(selector_cfg, "WEIGHT_FLOOR", 0.4)),
+            )
+            self.episode_keyframe_alpha = nn.Parameter(
+                torch.tensor(float(getattr(selector_cfg, "ALPHA_INIT", -4.0)))
+            )
+            self.register_buffer("episode_keyframe_entropy", torch.tensor(0.0), persistent=False)
+            self.register_buffer("episode_keyframe_max_weight", torch.tensor(1.0), persistent=False)
+
         self.class_conditioned_cross_attention_enable = (
             hasattr(cfg, "CLASS_CONDITIONED_CROSS_ATTENTION")
             and getattr(cfg.CLASS_CONDITIONED_CROSS_ATTENTION, "ENABLE", False)
@@ -1068,6 +1147,8 @@ class ViT_CLIP(nn.Module):
             weights["multi_velocity"] = torch.sigmoid(
                 self.multi_velocity_alpha
             ).detach().item()
+        if self.episode_keyframe_enable:
+            weights["episode_keyframe"] = torch.sigmoid(self.episode_keyframe_alpha).detach().item()
         if self.class_conditioned_cross_attention_enable:
             weights["class_conditioned_cross_attention"] = torch.sigmoid(
                 self.class_conditioned_cross_attention_alpha
@@ -1087,6 +1168,11 @@ class ViT_CLIP(nn.Module):
         diagnostics = self.multi_velocity_matcher.get_diagnostics()
         diagnostics["logit_delta"] = self.multi_velocity_logit_delta.detach().item()
         return diagnostics
+
+    def get_episode_keyframe_diagnostics(self):
+        if not self.episode_keyframe_enable:
+            return {}
+        return {"entropy": self.episode_keyframe_entropy.detach().item(), "max_weight": self.episode_keyframe_max_weight.detach().item()}
 
     def init_weights(self):
         logger.info(f'load model from: {self.pretrained}')
@@ -1113,6 +1199,29 @@ class ViT_CLIP(nn.Module):
         class_mask = torch.eq(labels, which_class)
         class_mask_indices = torch.nonzero(class_mask, as_tuple=False)
         return torch.reshape(class_mask_indices, (-1,))
+
+    def _weighted_bimhm_class_dist(self, support_features, query_features, support_labels, support_weights, query_weights):
+        labels = support_labels.to(device=support_features.device)
+        unique_labels = torch.unique(labels, sorted=True)
+        class_features, class_weights = [], []
+        for label in unique_labels:
+            mask = labels == label
+            selected_features = support_features[mask]
+            selected_weights = support_weights[mask]
+            weight_sum = selected_weights.sum(dim=0, keepdim=True).clamp_min(1e-6)
+            class_features.append((selected_features * selected_weights[..., None]).sum(dim=0) / weight_sum.transpose(0, 1))
+            class_weights.append(selected_weights.mean(dim=0))
+        support_features = torch.stack(class_features)
+        support_weights = torch.stack(class_weights)
+        query_weights = query_weights / query_weights.mean(dim=1, keepdim=True).clamp_min(1e-6)
+        support_weights = support_weights / support_weights.mean(dim=1, keepdim=True).clamp_min(1e-6)
+        frame_sim = torch.einsum(
+            'qtd,cud->qctu', F.normalize(query_features, dim=2), F.normalize(support_features, dim=2)
+        )
+        dist = 1.0 - frame_sim
+        forward = dist.min(dim=3)[0] * query_weights[:, None, :]
+        reverse = dist.min(dim=2)[0] * support_weights[None, :, :]
+        return forward.sum(dim=2) + reverse.sum(dim=2)
 
     def _bimhm_class_dist(self, support_features, query_features, support_labels):
         unique_labels = torch.unique(support_labels)
@@ -1203,6 +1312,21 @@ class ViT_CLIP(nn.Module):
         # class_dist = OTAM_dist(dist) + OTAM_dist(rearrange(dist, 'q s n m -> q s m n'))
 
         base_logits = -class_dist
+        episode_keyframe_logits = None
+        if self.episode_keyframe_enable:
+            keyframe_support_weights, keyframe_query_weights = self.episode_keyframe_selector(
+                support_features_raw, query_features_raw, support_labels
+            )
+            keyframe_dist = self._weighted_bimhm_class_dist(
+                support_features_raw, query_features_raw, support_labels,
+                keyframe_support_weights, keyframe_query_weights,
+            )
+            episode_keyframe_logits = -keyframe_dist
+            entropy, max_weight = self.episode_keyframe_selector.diagnostics(
+                keyframe_support_weights, keyframe_query_weights
+            )
+            self.episode_keyframe_entropy.copy_(entropy)
+            self.episode_keyframe_max_weight.copy_(max_weight)
         task_support = support_features_raw
         task_query = query_features_raw
         focus_logits = None
@@ -1286,6 +1410,9 @@ class ViT_CLIP(nn.Module):
             logits = logits + multi_velocity_weight * (
                 multi_velocity_logits - base_logits.detach()
             )
+        if episode_keyframe_logits is not None:
+            keyframe_weight = torch.sigmoid(self.episode_keyframe_alpha)
+            logits = logits + keyframe_weight * (episode_keyframe_logits - base_logits.detach())
         if class_conditioned_cross_attention_logits is not None:
             cross_weight = torch.sigmoid(self.class_conditioned_cross_attention_alpha)
             logits = logits + cross_weight * (

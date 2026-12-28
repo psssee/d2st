@@ -816,3 +816,12 @@ Physical GPU 1 was verified with PCI bus ordering before launch.
 ```bash
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1 python -u runs/run.py --cfg config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_SEGMENT_MOTION.yaml 2>&1 | tee output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_SEGMENT_MOTION/console.log
 ```
+
+Launch confirmed for 11b0641 on 2026-12-28 at 09:34 CST. One training start,
+physical GPU 1, 7,790,916 trainable parameters. At 200/30000 the training loss
+was 9.800808 and training top-1 was 36.399999%. No validation or test claim.
+The shell expanded the pipeline status before launch, so its exit-code output
+is discarded. Verify completion from the launcher footer, ordered metrics and
+checkpoint loads. The run-local summarize.py checks these after tee exits and
+writes summary.json. It reproduced the archived d5b709f test metrics and
+rejected a truncated log. Status **unresolved** while training.

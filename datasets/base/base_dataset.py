@@ -466,6 +466,19 @@ class BaseVideoDataset(torch.utils.data.Dataset):
                 self.spatial_idx = self._spatial_temporal_index[index] % self.cfg.TEST.NUM_SPATIAL_CROPS
 
         target_frames = self.cfg.DATA.NUM_INPUT_FRAMES
+        sampler = getattr(self.cfg, "SEGMENT_MOTION", None)
+        if getattr(sampler, "ENABLE", False) is True:
+            from .segment_motion import decode_segment_motion
+
+            clips = [
+                decode_segment_motion(
+                    vr, target_frames, sampler.CANDIDATES_PER_SEGMENT, self.split == "train"
+                )
+                for _ in range(num_clips_per_video)
+            ]
+            frames = clips[0] if len(clips) == 1 else torch.stack(clips)
+            return {"video": frames}, file_to_remove, True
+
         use_keyframe = self._keyframe_selection_enabled()
         if self._should_use_cache_decode(use_keyframe):
             cache_frames = self._decode_with_cache(

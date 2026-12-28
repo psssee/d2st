@@ -759,3 +759,60 @@ Use a new output directory for any rerun.
 ```bash
 python -u runs/run.py --cfg config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_EPISODE_KEYFRAME_SELECTOR.yaml 2>&1 | tee output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_KEYFRAME_SELECTOR/console.log
 ```
+
+## 2026-12-28 — Input frame sampling by local motion within temporal segments
+
+Previous archive d5b709f. Branch `codex/segment-motion-sampling` verified at
+`4179edae8b906ef691e6b1dba82ad65fc815c99e` before carrying the records forward.
+Status **unresolved** pending complete training and both tests.
+
+- Failure mode. Reweighting eight already encoded frames cannot recover missed
+  transitions. The soft selector scored 64.878% / 80.030%. The high-rate legacy
+  sampler picks a random frame per fixed-width bin, discarding leftover frames.
+- Hypothesis. Preserve all eight phases and favor local changes within each
+  phase. Score up to four candidates per segment on a small luminance grid
+  before CLIP. Compare short and wider temporal neighborhoods and subtract
+  typical background change. Keep random exploration in training and choose
+  deterministically in evaluation. Repeat nearest frames for clips shorter
+  than eight. This changes short-clip handling and test randomness, so the
+  comparison measures the complete sampling policy.
+- Checked git history, configs, loaders, models, ledger and output logs.
+  Earlier cached Bi-MHM anchor and learned phase-offset selectors (0346014
+  lineage), patch selection (2e58b49), short-video fallback (71cd98c) and
+  post-encoder weighting (781bd1a) differ from this parameter-free pixel score.
+- Peer-reviewed sources, conference abstracts reviewed. [AKS, CVPR 2025](https://cvpr.thecvf.com/virtual/2025/poster/34055)
+  balances query relevance with coverage. We enforce one frame per segment
+  with no text query. [WFS-SB, CVPR 2026](https://cvpr.thecvf.com/virtual/2026/poster/38254)
+  detects boundaries across scales in a query similarity signal. We use two
+  temporal spans on pixels without wavelets, semantic encoders or adaptive
+  clip budgets. Neither paper establishes a gain for SSv2-Full.
+- Files include `datasets/base/base_dataset.py`, `datasets/base/segment_motion.py`,
+  `tests/test_segment_motion.py` and the full configuration
+  `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_SEGMENT_MOTION.yaml`.
+  Output goes to `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_SEGMENT_MOTION`.
+- SSv2-Full, 5-way 1-shot training, one query per class, seed 18, 30,000 tasks,
+  no auto-resume. Train and test enabled. Every 10,000 tasks run 10,000
+  selection episodes via the legacy test loader (test_few_shot.txt). Selection
+  and final tests share the list. Evaluate checkpoint_best.pyth on 10,000
+  episodes per shot, TEST.EPISODE_SEED 2026, shots [1, 5]. Target physical GPU 1
+  in d2st:segment-motion. No changes to CLIP, matchers, optimizer or losses.
+- Compare to the dual WITHOUT_CROSS_ATTENTION run at 019bfb2, selection
+  61.164 / 66.256 / 67.202%, tests 67.100 / 82.304%. Require gains on both
+  shots before considering a follow-up. Inspect decoding, ordered counters
+  and checkpoint loads. A matched uniform candidate control would be needed
+  to attribute any gain to the motion score alone.
+
+Preflight on December 28. Four CPU tests passed, including synthetic local
+change, temporal coverage, seeded exploration and short clips. The resolved
+training config differs from 019bfb2 only in SEGMENT_MOTION and OUTPUT_DIR.
+The loader returned 40 / 200 support frames and 40 query frames for 1 / 5
+shots. On 64 test videos sampled without labels using seed 18, 31.125 frames
+per clip were decoded on average. The CPU score uses a 32 by 32 luminance grid.
+412 of 512 selections differed from center tie-breaking. Median decode and
+selection time with an open reader was 16.8 ms. Both six-frame videos returned
+indices [0, 1, 1, 2, 3, 4, 4, 5]. These checks do not measure recognition accuracy.
+Physical GPU 1 was verified with PCI bus ordering before launch.
+
+```bash
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1 python -u runs/run.py --cfg config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_SEGMENT_MOTION.yaml 2>&1 | tee output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_SEGMENT_MOTION/console.log
+```

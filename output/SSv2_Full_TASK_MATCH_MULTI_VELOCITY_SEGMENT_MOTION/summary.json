@@ -1,0 +1,36 @@
+{
+  "checks": {
+    "one_start": true,
+    "train": true,
+    "selection": true,
+    "tests": true,
+    "checkpoint": true,
+    "finished": true,
+    "finite": true
+  },
+  "status": "complete",
+  "decoding_records": 0,
+  "tracebacks": 0,
+  "selection_pct": [
+    60.384,
+    65.278,
+    65.996
+  ],
+  "shots": [
+    1,
+    5
+  ],
+  "test_pct": [
+    65.996,
+    80.806
+  ],
+  "baseline_019bfb2_pct": [
+    67.1,
+    82.304
+  ],
+  "delta_pp": [
+    -1.104,
+    -1.498
+  ],
+  "review_errors": false
+}

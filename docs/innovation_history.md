@@ -825,3 +825,72 @@ is discarded. Verify completion from the launcher footer, ordered metrics and
 checkpoint loads. The run-local summarize.py checks these after tee exits and
 writes summary.json. It reproduced the archived d5b709f test metrics and
 rejected a truncated log. Status **unresolved** while training.
+
+#### 2026-12-28 — Completed input sampling run 11b0641, verdict **negative**
+
+The run in d2st:segment-motion finished at 15:39:39 CST. The server retained
+the best checkpoint. The command and full config are recorded above.
+
+| SSv2-Full | 10k selection | 20k selection | 30k selection | 1-shot test | 5-shot test |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dual 019bfb2 | 61.164% | 66.256% | 67.202% | 67.100% | 82.304% |
+| Soft weights 781bd1a | 59.214% | 63.992% | 64.726% | 64.878% | 80.030% |
+| Segment motion 11b0641 | 60.384% | 65.278% | 65.996% | 65.996% | 80.806% |
+
+- The two final scores are separate 10,000-episode val_epoch rows in test.log
+  in launcher order [1, 5]. Runtime shots were checked in preflight. Both
+  loaded the 30k best checkpoint without unmatched keys. Single start, 150
+  ordered training reports, 50 ordered reports per selection and test pass,
+  normal finish marker, no nonfinite metrics, decoding errors or tracebacks.
+  The exit status was unavailable as noted above.
+- Both dual and candidate used 5-way 1-shot training, one query per class,
+  seed 18, 30,000 tasks, evaluation every 10,000, episode seed 2026 and
+  selection on the legacy test list. The 30k and 1-shot scores use the same
+  list. The resolved training configs differ only in SEGMENT_MOTION and
+  OUTPUT_DIR. Candidate selection, time bins, test determinism and short clip
+  handling all changed together. This measures the total policy difference.
+- Relative to soft weighting the gains are 1.118 / 0.776 percentage points.
+  Relative to dual the changes are -1.104 / -1.498 points (-1.645% / -1.820%
+  relative). 18 / 16 of 24 classes declined, with 16 declining on both.
+  Of 50 corresponding 200-task reports, 42 / 43 declined. This single-seed
+  result supports retaining the dual model. Statistical significance and
+  generalization to an independent split remain unestablished.
+- Linking the 2,857 test IDs to SSv2 annotations yielded one template per
+  class. Throwing and letting fall (22) lost 5.635 / 8.500 points. Failing
+  to fit an object (4) lost 6.602 / 7.084. Showing objects side by side
+  (18) gained 6.283 / 2.782. Class accuracy does not identify confusions.
+- Input diagnostic only. On the 2,856 test clips with at least eight frames,
+  the fraction of successive selected indices exactly one source frame apart
+  was 12.31% for deterministic motion selection. Simulated uniform sampling
+  from the same candidates gave 7.28%, legacy fixed-width bins 4.85%
+  (64 draws per clip with NumPy default_rng seeded by 18 + numeric clip ID,
+  legacy draws first). Mean first-to-last coverage was 84.82% vs 82.61% for
+  legacy. Multi-velocity offsets 1 and 2 index sampled positions. Irregular
+  timing could affect these features, but the diagnostic cannot show causality.
+
+#### Diagnostic for future work, no change to model or training
+
+Used the archived dual checkpoint and 1,600 available cached validation videos
+from ../d2st-val-geometry.zGKsDfan, frame seed 20261211 + index. The cache is
+partial and prior diagnostics have used this split. No test predictions were
+used to select pairs. With the original dual scorer, split the cache by row
+[0,800) and [800,1600), with 12 classes per slice. For each shot setting use
+2,000 five-way episodes per slice (2044 + episode index, one query per class).
+Rank 66 unordered class pairs by reciprocal confusion count divided by the
+number of directed opportunities in the first slice. The same count includes
+both directions of a pair. In the second slice the top 10 accounted for
+1,159/3,268 (35.47%) and 698/1,683 (41.47%) errors at 15.48% and 15.33% of
+40,000 opportunities. Ranking by summed class-level marginal confusion rates
+instead captured 24.27% and 29.11%. These repeated episodes share clips and
+the label set. This is descriptive evidence for testing a curriculum, not
+evidence of a gain on unseen classes.
+
+- [P2A, CVPR 2026](https://cvpr.thecvf.com/virtual/2026/poster/36274) motivates
+  progressive hard negatives. A possible adaptation would sample confusable
+  training class pairs from training-only statistics while preserving the
+  original loss. Unlike a1f3f78 it would change which classes co-occur.
+- [MPL, CVPR 2026](https://cvpr.thecvf.com/virtual/2026/poster/36569) motivates
+  neighboring-frame aggregation across shots. A support-only local alignment
+  before prototype averaging would differ from per-video scoring in 80d4485
+  and query-to-prototype temporal alignment. This targets 5-shot only.
+  Both conference papers are peer-reviewed. Neither verifies these proposals.

@@ -168,6 +168,10 @@ def train_epoch(train_loader, model, optimizer, train_meter, cur_epoch, cfg, val
             model.train()
 
         task_dict = _unwrap_meta_episode(task_dict)
+        pair = task_dict.pop("curriculum_pair", None)
+        if pair is not None:
+            class_ids = task_dict["batch_class_list"].tolist()
+            local_targets = task_dict["target_labels"].long().tolist()
         if misc.get_num_gpus(cfg):
             for k in task_dict.keys():
                 task_dict[k] = task_dict[k].cuda(non_blocking=True)
@@ -224,6 +228,13 @@ def train_epoch(train_loader, model, optimizer, train_meter, cur_epoch, cfg, val
         train_meter.iter_toc()
         # Update and log stats.
         train_meter.update_stats(top1_err, top5_err, loss, lr, train_loader.batch_size * max(misc.get_num_gpus(cfg), 1))
+        if pair is not None:
+            sampler = train_loader.sampler
+            predicted = target_logits.detach().argmax(dim=-1).tolist()
+            sampler.observe(class_ids, local_targets, predicted,
+                            pair.tolist() if pair[0].item() >= 0 else None)
+            if cur_iter == 0 or (cur_iter + 1) % 1000 == 0:
+                logger.info("Training pair curriculum %s", sampler.snapshot())
         train_meter.log_iter_stats(cur_epoch, cur_iter)
         train_meter.iter_tic()
 

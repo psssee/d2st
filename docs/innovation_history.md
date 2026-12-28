@@ -894,3 +894,69 @@ evidence of a gain on unseen classes.
   before prototype averaging would differ from per-video scoring in 80d4485
   and query-to-prototype temporal alignment. This targets 5-shot only.
   Both conference papers are peer-reviewed. Neither verifies these proposals.
+## 2026-12-28 — Online hard class-pair episode curriculum
+
+- **Status before execution:** unresolved.
+- **Base and branch:** exact base `4179edae8b906ef691e6b1dba82ad65fc815c99e`;
+  branch `codex/hard-episode-pair-curriculum`. Previous records commit `16a1062`.
+- **Observed failure:** soft weighting and motion-selected input frames both
+  underperformed the dual baseline. A diagnostic on an existing 1,600-video
+  validation feature cache found that ten reciprocal class pairs selected on
+  one 800-video half accounted for 35.47% of 1-shot and 41.47% of 5-shot errors
+  on the other half, at about 15% of pairwise opportunities. This validation-only
+  analysis is exploratory and did not establish a test-set effect.
+- **Hypothesis:** random 5-way episodes may underexpose the model to training
+  categories that it confuses. Use the first 5,000 training episodes to collect
+  online prediction confusions from training labels only. From 5,001 through
+  15,000 assign 20% hard slots, then 30% through task 30,000. Randomize
+  slot locations with seed 18. Use cumulative training mistakes and pair
+  opportunities. Every 200 observed episodes, keep pairs seen together at
+  least ten times with at least one confusion. Weight by squared reciprocal
+  error rate smoothed toward the global error rate with a 20-exposure prior.
+  The parent selects pairs for upcoming tasks. Prefetch can delay feedback
+  by a few tasks. Empty pools fall back to random. Sample the other three ways
+  uniformly. All per-class support/query counts, clips and original CE losses
+  stay fixed. Validation and test sampling bypass this curriculum.
+- **Prior work checked:** fetched all refs and audited the ledger, code, logs,
+  and configs. Class competition loss `a1f3f78` altered logits/loss within an
+  episode. Episode label propagation `c3ee167` is inference refinement.
+  Earlier online/scalar balance directions are recorded separately. This
+  experiment changes training episode class co-occurrence, not matcher or loss.
+- **Literature:** peer-reviewed [Protect to Adapt, CVPR 2026](https://cvpr.thecvf.com/virtual/2026/poster/36274)
+  uses a ranked negative-prompt curriculum to enlarge decision margins in
+  few-shot action recognition. Transferable concept is progressively exposing
+  the learner to difficult negatives. This implementation uses only real
+  training labels and observed training errors to construct class pairs. It
+  adds no generated language, prompt branch, model parameters or loss.
+  Paper results are not evidence for this repository.
+- **Changed files:** `datasets/base/builder.py`, `datasets/base/hard_episode_pairs.py`,
+  `datasets/base/few_shot_dataset.py`, `runs/train_net_few_shot.py`,
+  `tests/test_hard_episode_pairs.py`, and complete config
+  `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_HARD_EPISODE_PAIRS.yaml`.
+- **Output:** `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_HARD_EPISODE_PAIRS`.
+- **Protocol:** SSv2-Full, seed 18, five-way one-shot training, one query per
+  class, 30,000 tasks, validate every 10,000 tasks. Train and test enabled,
+  auto-resume disabled. Final tests use 10,000 episodes per shot, episode seed
+  2026, shots [1, 5]. Selection continues to use the legacy test loader
+  (`test_few_shot.txt`), as does the comparison. GPU 1 in
+  `tmux d2st:hard-pairs`.
+- **Expected comparison:** dual baseline `019bfb2`, 10k/20k/30k
+  61.164/66.256/67.202%, final 1/5-shot 67.100/82.304%. Use raw scores,
+  confusion-pair coverage, schedule and complete logs. A single seed does not
+  establish significance.
+
+Preflight completed before launch. The full project config matched 019bfb2
+after removing the output directory and training curriculum section. Four
+tests passed. An isolated two-worker loader test used synthetic predictions
+on 16 real training episodes with a compressed schedule and verified 8 random
+and 8 forced episodes. Both test loaders bypassed curriculum sampling.
+Expected cumulative forced counts are 0 / 2000 / 6500 at 5k / 15k / 30k.
+The original short-clip fallback and retries are retained for parity.
+The server queue in scripts/run_hard_pairs.sh waits for three idle GPU 1
+checks, then executes the following in the d2st environment with PCI bus
+ordering. The run-local summarize.py checks both tests and the schedule.
+No result has yet been established.
+
+```bash
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1 python -u runs/run.py --cfg config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_HARD_EPISODE_PAIRS.yaml 2>&1 | tee output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_HARD_EPISODE_PAIRS/console.log
+```

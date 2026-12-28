@@ -92,6 +92,12 @@ def build_loader(cfg, split):
 
     # Create a sampler for multi-process training
     sampler = get_sampler(cfg, dataset, split, shuffle)
+    curriculum = getattr(cfg.TRAIN, "CLASS_PAIR_CURRICULUM", None)
+    if split == "train" and getattr(curriculum, "ENABLE", False):
+        if sampler is not None or not cfg.TRAIN.META_BATCH:
+            raise ValueError("Pair curriculum requires single-device episodic training")
+        from datasets.base.hard_episode_pairs import HardEpisodePairSampler
+        sampler = HardEpisodePairSampler(dataset, cfg)
     num_workers = int(cfg.DATA_LOADER.NUM_WORKERS)
     loader_kwargs = {}
     if num_workers > 0 and _uses_cuda_frame_selector_in_loader(cfg, split):

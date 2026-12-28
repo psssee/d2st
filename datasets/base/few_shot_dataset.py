@@ -194,7 +194,16 @@ class Few_shot(BaseVideoDataset):
                 episode_seed = int(getattr(self.cfg, "RANDOM_SEED", 0))
                 episode_seed += int(getattr(self.cfg.TEST, "EPISODE_SEED", 0))
                 episode_rng = random.Random(episode_seed + index)
-            batch_classes = episode_rng.sample(classes, self.cfg.TRAIN.WAY)
+            pair_task = self.split == "train" and isinstance(index, tuple)
+            pair = None
+            if pair_task:
+                index, pair = index
+            if pair is None:
+                batch_classes = episode_rng.sample(classes, self.cfg.TRAIN.WAY)
+            else:
+                remaining = [label for label in classes if label not in pair]
+                batch_classes = list(pair) + episode_rng.sample(remaining, self.cfg.TRAIN.WAY - 2)
+                episode_rng.shuffle(batch_classes)
             if self.split != "train" and hasattr(self.cfg.TRAIN, "WAT_TEST"):
                 batch_classes = episode_rng.sample(classes, self.cfg.TRAIN.WAT_TEST)
 
@@ -278,6 +287,8 @@ class Few_shot(BaseVideoDataset):
                 "batch_class_list": batch_classes,
                 "real_support_labels": real_support_labels,
             }
+            if pair_task:
+                task["curriculum_pair"] = torch.tensor(pair or (-1, -1), dtype=torch.long)
             support_timestamps = self._pack_timestamps(support_timestamps)
             target_timestamps = self._pack_timestamps(target_timestamps)
             if support_timestamps is not None:

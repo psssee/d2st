@@ -710,3 +710,52 @@ Keep the weights on the server only.
 - **Config and output:** `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_EPISODE_KEYFRAME_SELECTOR.yaml`; `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_KEYFRAME_SELECTOR`.
 - **Protocol:** SSv2-Full, seed 18, 5-way 1-shot training, 1 query per class, 30,000 training tasks, validation every 10,000 tasks, `TRAIN.ENABLE: true`, `TEST.ENABLE: true`, `AUTO_RESUME: false`; final test uses episode seed 2026, 10,000 episodes per shot, shots `[1, 5]`, GPU 1 in tmux session `d2st`. Validation is built through the legacy `test` loader route and is not an independent validation split. The run retains the repository's short-clip sampling behavior.
 - **Expected comparison:** compare raw 10k/20k/30k validation and final 1-shot/5-shot test accuracy with the matched `TASK_MATCH + MULTI_VELOCITY` dual baseline at `019bfb2`, using the same seed, checkpoint selection, and episode protocol. Inspect selector gate, normalized entropy, maximum frame weight, starts, retries, and complete logs before interpreting any delta.
+
+#### 2026-12-28 — Completed SSv2-Full run 781bd1a
+
+Previous experiment records were saved in 6584877. This branch carries its
+ledger and restores its three-module report unchanged. The run in the d2st
+environment finished at 04:50:46 CST in tmux d2st:episode-keyframe.
+
+| Run | 10k selection | 20k selection | 30k selection | 1-shot test | 5-shot test |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dual 019bfb2, WITHOUT_CROSS_ATTENTION | 61.164% | 66.256% | 67.202% | 67.100% | 82.304% |
+| Dual + soft keyframe weighting 781bd1a | 59.214% | 63.992% | 64.726% | 64.878% | 80.030% |
+
+- Both training logs use seed 18 and 30,000 five-way 1-shot tasks. The only
+  resolved configuration differences were the disabled cross-attention section,
+  selector section and output path. Both selected the 30k checkpoint using
+  the legacy test list, also used for final evaluation. Each test had 10,000
+  episodes with one query per class and TEST.EPISODE_SEED 2026.
+- Each run had one start, 150 ordered training reports, 50 ordered reports
+  per selection pass and per test, two best-checkpoint loads with no unmatched
+  keys, finite metrics and the launcher finish marker. Both test config dumps
+  show the original SUPPORT_SHOT 1. Replaying _prepare_data gave runtime test
+  shots 1 and 5. Retry samples contained 2 and 6 indices per class respectively.
+  Scores above use the two val_epoch rows in each test.log.
+- The candidate logged 47 training/selection decoding or retry records and
+  14 / 55 in the tests. The dual logged 44 and 14 / 55. Console counts were
+  32 vs 30 short-clip ValueErrors and 84 vs 83 cached-index UnboundLocalErrors.
+  The two six-frame videos 96464.webm and 113474.webm can trigger zero
+  substitution and retries under the shared eight-frame sampler.
+- The selector added 66 trainable parameters including the gate. At 10k / 20k /
+  30k the gate was 0.066339 / 0.086918 / 0.093880, normalized entropy was
+  0.965078 / 0.994265 / 0.995228 and maximum weight was 3.825982 / 1.639785 /
+  1.771111. These are last-episode snapshots. Entropy pools all support and
+  query frames. The final snapshot is close to uniform, with no evidence here
+  about the distribution over the full test set. The detached base logits in
+  the residual allow training gradients to change even at uniform weights.
+- Test changes were -2.222 and -2.274 percentage points (-3.311% and -2.763%
+  relative). Of 24 classes, 7 improved and 17 declined at 1-shot. At 5-shot
+  4 improved, 1 tied and 19 declined. Of 50 corresponding 200-episode windows,
+  47 and 49 declined respectively. This is a descriptive single-seed comparison.
+- Verdict **negative** for this soft weighting branch. Retain the dual model.
+  All eight sampled frames still enter the encoder. This run leaves open whether
+  choosing different frames from a larger candidate pool would help.
+
+Original command in the server worktree, recorded for provenance only.
+Use a new output directory for any rerun.
+
+```bash
+python -u runs/run.py --cfg config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_EPISODE_KEYFRAME_SELECTOR.yaml 2>&1 | tee output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_EPISODE_KEYFRAME_SELECTOR/console.log
+```

@@ -1172,3 +1172,39 @@ I stopped the waiting queue before any training process and created a complete
 GPU0 config with output output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_TERMINAL_STATE_GPU0.
 The original untouched output remains reserved for the aborted queue record.
 The new launcher checks GPU 0 and uses the d2st environment.
+
+### GPU 0 outcome (2026-12-29) — negative
+
+Run source a7d233c. Full config `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_TERMINAL_STATE_GPU0.yaml`. Output `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_TERMINAL_STATE_GPU0`. Command in d2st (historical, do not reuse the output):
+```bash
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 python -u runs/run.py --cfg config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_TERMINAL_STATE_GPU0.yaml
+```
+
+| SSv2-Full, seed 18 | legacy 10k | 20k | 30k | best test 1-shot | best test 5-shot |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dual 019bfb2 | 61.164 | 66.256 | 67.202 | 67.100 | 82.304 |
+| Terminal a7d233c | 60.130 | 66.288 | 66.820 | 66.990 | 81.342 |
+
+Percent accuracy, same protocol as planned except GPU. Selection reuses the legacy test route. Both use the last selected checkpoint. Test changes -0.110 / -0.962 pp. One run cannot establish significance. One start, sequential 150 train, 3 x 50 selection and 2 x 50 test reports, finite metrics, best epoch index 2 restored twice without missing keys. Launcher reached completion, no separate exit code. Early tee failed to open console.log before directory creation, sibling queue.log retained. Decode errors 44 train / 69 test like the reference. Queue had 83 UnboundLocalError and 30 short-video ValueError traces. No decoder fix in this comparison.
+
+Correction to hypothesis above. The scalar was omitted from trainable_markers in runs/train_net_few_shot.py. Its saved raw value remains -4 (sigmoid 0.017986), with 7,790,916 tunable parameters. Shared features still receive gradients. This tests a fixed residual and does not validate the intended learned gate.
+
+| Test class ID | Dual 1/5 (%) | Terminal 1/5 (%) |
+| --- | --- | --- |
+| 12 pretend underneath | 33.255 / 48.051 | 32.081 / 45.420 |
+| 10 pretend behind | 45.976 / 62.120 | 44.000 / 59.566 |
+| 3 drop onto | 53.478 / 71.449 | 53.430 / 69.807 |
+| 19 show empty | 45.186 / 63.619 | 49.686 / 67.537 |
+| 11 pretend into | 68.388 / 82.783 | 72.310 / 84.888 |
+| 20 spill behind | 64.202 / 81.703 | 59.102 / 75.152 |
+
+The three target recalls all fell. Global final-frame averages may capture visible outcomes but lose evidence during approach or withdrawal. This is a hypothesis. The candidate's test log lacks predicted classes, so directed error changes are unresolved.
+
+Separate exploratory CPU probe using the existing dual features (1600 val clips, two disjoint 800-video halves sharing 12 classes, 2000 five-way episodes per half and shot, seed 2044 + episode index, one query per class). First episode parity checked per half and shot. Fixed gate added to dual logits on identical episodes. This is not a switch-off ablation of the trained terminal checkpoint. Counts below are correct / 10000 per half.
+
+| shot | dual | frames 1–2 | 4–5 | 7–8 | 4–5 alone | 7–8 alone |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 6763,6732 | 6756,6717 | 6762,6732 | 6764,6723 | 6162,6133 | 5927,5801 |
+| 5 | 8377,8317 | 8381,8322 | 8386,8323 | 8383,8320 | 7969,7849 | 7657,7572 |
+
+Tail corrected 39 / 35 and broke 47 / 26 predictions (1 / 5 shot). Middle corrected 42 / 37 and broke 43 / 22. Small and inconsistent net effects. No evidence for simply increasing the terminal weight.

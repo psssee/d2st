@@ -1164,3 +1164,11 @@ busy), and succeeded. Existing short-video decoder traceback for test video
 - **Changed files:** `models/base/adapter.py`; complete config `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_TERMINAL_STATE.yaml`; output `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_TERMINAL_STATE`.
 - **Protocol:** SSv2-Full; seed 18; 5-way, 1-shot training with one query per class; 30,000 tasks; selection every 10,000 tasks; 10,000 test episodes per shot; episode seed 2026; shots [1,5]; GPU 1 in tmux d2st. Training selection still uses the legacy `test_few_shot.txt` loader. Compare to dual baseline 019bfb2 with matching protocol. Require both-shot aggregate comparison and targeted confusion rates.
 - **Expected comparison:** baseline test 67.100% / 82.304%; candidate change must reduce underneath-to-behind errors without trading off the main dropping-onto confusion group and improve or preserve both aggregate shot scores. One seed is exploratory.
+
+
+GPU scheduling update on 2026-12-29. The original terminal-state queue was
+waiting on GPU 1 and had not started training. The user reported GPU 0 free.
+I stopped the waiting queue before any training process and created a complete
+GPU0 config with output output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_TERMINAL_STATE_GPU0.
+The original untouched output remains reserved for the aborted queue record.
+The new launcher checks GPU 0 and uses the d2st environment.

@@ -1075,3 +1075,12 @@ A dry-run left an empty baseline_retry4/checkpoints directory before launch,
 so the no-overwrite guard correctly refused to reuse it. No inference started.
 The per-checkpoint configs and queue now use fresh baseline_retry5 and
 hard_pairs_retry5 paths.
+
+
+The runtime false override was unsafe: this project's command-line parser keeps
+override values as strings, so the non-empty string false evaluated true and
+run.py entered training. That attempt was stopped at startup before any 200-step
+report, and is not a diagnostic result. A dedicated runs/class_confusion_eval.py
+now loads the complete config, sets the boolean TRAIN.ENABLE = False in memory,
+and calls only test_few_shot for both shots. Fresh baseline_retry6 and
+hard_pairs_retry6 outputs are configured.

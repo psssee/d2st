@@ -1033,6 +1033,14 @@ class ViT_CLIP(nn.Module):
             self.register_buffer(
                 "multi_velocity_logit_delta", torch.tensor(0.0), persistent=False
             )
+        state = getattr(cfg, "MIDPOINT_STATE", None)
+        self.midpoint_enable = getattr(state, "ENABLE", False)
+        if self.midpoint_enable:
+            self.state_frames = int(state.WINDOW_FRAMES)
+            if not 1 <= self.state_frames <= self.num_frames:
+                raise ValueError("Invalid midpoint window length")
+            self.state_scale = float(state.DISTANCE_SCALE)
+            self.midpoint_alpha = nn.Parameter(torch.tensor(float(state.ALPHA_INIT)))
         self.class_conditioned_cross_attention_enable = (
             hasattr(cfg, "CLASS_CONDITIONED_CROSS_ATTENTION")
             and getattr(cfg.CLASS_CONDITIONED_CROSS_ATTENTION, "ENABLE", False)
@@ -1052,8 +1060,17 @@ class ViT_CLIP(nn.Module):
             )
         self.init_weights()
 
+    def _state_score(self, query, prototypes, start):
+        """Average a shared temporal window per video or support class."""
+        window = slice(start, start + self.state_frames)
+        q = F.normalize(query[:, window].mean(dim=1), dim=-1, eps=1e-6)
+        s = F.normalize(prototypes[:, window].mean(dim=1), dim=-1, eps=1e-6)
+        return (q @ s.t()) * self.state_scale
+
     def get_fusion_weights(self):
         weights = {}
+        if self.midpoint_enable:
+            weights["midpoint"] = self.midpoint_alpha.sigmoid().detach().item()
         if self.focus_enable:
             weights["focus"] = torch.sigmoid(self.focus_alpha).detach().item()
         if self.task_match_enable:
@@ -1186,6 +1203,7 @@ class ViT_CLIP(nn.Module):
 
         support_features = [torch.mean(torch.index_select(support_features, 0, self.extract_class_indices(support_labels, c)), dim=0) for c in unique_labels]
         support_features = torch.stack(support_features)
+        state_prototypes = support_features
 
         support_num = support_features.shape[0]
         query_num = query_features.shape[0]
@@ -1293,4 +1311,15 @@ class ViT_CLIP(nn.Module):
             )
 
         return_dict = {'logits': logits, 'class_logits': class_logits}
+        if self.midpoint_enable:
+            gate = self.midpoint_alpha.sigmoid()
+            start = (self.num_frames - self.state_frames) // 2
+            middle = self._state_score(query_features_raw, state_prototypes, start)
+            return_dict["logits"] = logits + gate * (middle - base_logits.detach())
+            if not self.training and inputs.get("state_diagnostics", False):
+                tail = self._state_score(
+                    query_features_raw, state_prototypes, self.num_frames - self.state_frames
+                )
+                return_dict["off_logits"] = logits
+                return_dict["tail_logits"] = logits + gate * (tail - base_logits.detach())
         return return_dict

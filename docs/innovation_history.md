@@ -1013,3 +1013,30 @@ prepositions. This remains a hypothesis pending a test-set confusion matrix.
 records / tracebacks across training and tests, including repeated reports for
 one test video. Logs are complete and the process exited successfully, but
 these decode issues must remain disclosed. No video-level cause is inferred.
+
+
+## 2026-12-29 Paired class-confusion diagnostic for spatial destination errors
+
+- **Status:** unresolved, diagnostic harness being prepared.
+- **Base and branch:** exact base `4179edae8b906ef691e6b1dba82ad65fc815c99e`; branch `codex/spatial-relation-confusion`; records carried from `735b424`.
+- **Failure mode:** the completed hard-pair run has low candidate accuracy on test templates `Pretending to put something underneath something` (32.55 / 49.93%), `Pretending to put something behind something` (49.40 / 64.14%) and `Dropping something onto something` (53.19 / 70.58%) for 1 / 5 shot. Test categories are disjoint from training classes. Existing per-class logs do not say which wrong class was predicted. Do not infer mutual confusion from low per-class accuracy.
+- **Diagnostic hypothesis:** some errors may exchange visually related destination relations among underneath, behind and onto. Test against into and next-to categories. If errors concentrate on other actions, reject this relation-specific hypothesis.
+- **Prior directions checked:** hard class-pair curriculum `ea1d092` was negative overall. Existing instance spatial-attention ablation `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_CLASS_CONDITIONED_CROSS_ATTENTION_INSTANCE_SPATIAL_ATTENTION` is archived and not presumed effective. Prior relation modules are listed in earlier ledger entries. No new model mechanism is selected before pairwise errors are observed.
+- **Changed files planned:** `runs/test_net_few_shot.py` will optionally write pairwise counts and directed opportunities, plus a full diagnostic config `config/ssv2_full/ViT_SSv2_full_SPATIAL_RELATION_CONFUSION_DIAGNOSTIC.yaml`. No training/model code changes in this diagnostic.
+- **Config and output:** full config above; unique output `output/SSv2_Full_SPATIAL_RELATION_CONFUSION_DIAGNOSTIC`.
+- **Protocol:** reuse exact same 2,000 deterministic test episodes (episode seed 2026) for each of shots [1, 5] and both baseline and hard-pair checkpoints. No training. The baseline checkpoint is the archived `WITHOUT_CROSS_ATTENTION/checkpoint_best.pyth`; confirm it matches the 019bfb2 reported result before use. Candidate checkpoint is from `HARD_EPISODE_PAIRS/checkpoint_best.pyth`. Save true test class, predicted class and co-occurrence opportunity counts. Report rows and columns by SSv2 annotation templates, not split-local numeric IDs.
+- **Expected comparison:** paired class confusion rates for baseline versus hard-pair candidate, 1-shot and 5-shot. The diagnostic alone is not a model gain claim. GPU launch is deferred while both GPUs are occupied.
+
+
+The optional confusion counter is implemented in runs/test_net_few_shot.py.
+It records true-to-predicted class counts and directed co-occurrence
+opportunities. config/ssv2_full/ViT_SSv2_full_SPATIAL_RELATION_CONFUSION_DIAGNOSTIC.yaml
+keeps the complete baseline model and data configuration, enables train and
+test in-file, and sets the diagnostic to 2,000 episodes per shot. Runtime
+launch overrides disable training and use the two archived checkpoints.
+
+The queue is running in tmux d2st:spatial-confusion. Its exact test commands
+are issued by scripts/run_spatial_relation_confusion.sh. It waits for GPU 1
+to report below 10% utilization and below 1,500 MiB, runs baseline then
+hard-pair candidate, and uses separate output directories. The first check at
+queue start saw GPU 1 at 29% and 10,074 MiB, so no inference had launched yet.

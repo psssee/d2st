@@ -6,6 +6,8 @@
 
 """Train a video classification model."""
 import numpy as np
+import csv
+import os
 import pprint
 import torch
 import torch.nn.functional as F
@@ -38,6 +40,8 @@ def test_epoch(val_loader, model, val_meter, cur_epoch, cfg):
     val_meter.iter_tic()
     top1_per_class = {}
     num_per_class = {}
+    confusion_counts = {}
+    confusion_opportunities = {}
 
     for cur_iter, task_dict in enumerate(val_loader):
         if cur_iter >= cfg.TRAIN.NUM_TEST_TASKS:
@@ -49,6 +53,30 @@ def test_epoch(val_loader, model, val_meter, cur_epoch, cfg):
 
         model_dict = model(task_dict)
         target_logits = model_dict['logits']
+        if getattr(cfg.TEST, "CONFUSION_DIAGNOSTIC", False):
+
+            episode_classes = [int(x) for x in task_dict["batch_class_list"].detach().cpu().tolist()]
+
+            true_classes = [int(x) for x in task_dict["real_target_labels"].detach().cpu().tolist()]
+
+            predicted_local = target_logits.argmax(dim=1).detach().cpu().tolist()
+
+            for true_class, local_prediction in zip(true_classes, predicted_local):
+
+                predicted_class = episode_classes[int(local_prediction)]
+
+                key = (true_class, predicted_class)
+
+                confusion_counts[key] = confusion_counts.get(key, 0) + 1
+
+                for candidate_class in episode_classes:
+
+                    if candidate_class != true_class:
+
+                        pair_key = (true_class, candidate_class)
+
+                        confusion_opportunities[pair_key] = confusion_opportunities.get(pair_key, 0) + 1
+
         loss = F.cross_entropy(
             model_dict["logits"], task_dict["target_labels"].long()
         )
@@ -89,6 +117,37 @@ def test_epoch(val_loader, model, val_meter, cur_epoch, cfg):
     for perclass in top1_per_class:
         # top1_per_class[perclass] = num_per_class[perclass]
         logger.info("class: {}, acc: {}".format(perclass, top1_per_class[perclass] / num_per_class[perclass]))
+
+    if getattr(cfg.TEST, "CONFUSION_DIAGNOSTIC", False):
+
+        output_path = "{}.{}shot.tsv".format(
+
+            cfg.TEST.CONFUSION_FILE, int(cfg.SUPPORT_SHOT)
+
+        )
+
+        os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+
+        with open(output_path, "w", newline="") as output_file:
+
+            writer = csv.writer(output_file, delimiter="\t")
+
+            writer.writerow(["true_class_id", "predicted_class_id", "errors", "pair_opportunities", "conditional_error_rate"])
+
+            keys = set(confusion_counts) | set(confusion_opportunities)
+
+            for true_class, predicted_class in sorted(keys):
+
+                errors = confusion_counts.get((true_class, predicted_class), 0)
+
+                opportunities = confusion_opportunities.get((true_class, predicted_class), 0)
+
+                rate = errors / opportunities if opportunities else ""
+
+                writer.writerow([true_class, predicted_class, errors, opportunities, rate])
+
+        logger.info("Wrote episode class-confusion counts to {}".format(output_path))
+
 
     val_meter.reset()
 

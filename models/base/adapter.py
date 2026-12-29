@@ -929,6 +929,34 @@ class D2STMultiVelocityMatcher(nn.Module):
         }
 
 
+class D2STTerminalStateMatcher(nn.Module):
+    # Compare class-conditional features from the final sampled frames.
+    def __init__(self, dim, tail_frames=2, distance_scale=16.0):
+        super().__init__()
+        self.tail_frames = max(int(tail_frames), 1)
+        self.distance_scale = float(distance_scale)
+
+    @staticmethod
+    def _class_prototypes(support_features, support_labels):
+        labels = torch.unique(support_labels, sorted=True)
+        return torch.stack([
+            support_features[support_labels == label].mean(dim=0)
+            for label in labels
+        ], dim=0)
+
+    def forward(self, support_features, query_features, support_labels):
+        if support_features.ndim != 3 or query_features.ndim != 3:
+            raise ValueError("Terminal matcher expects support/query features shaped (B,T,D)")
+        support_labels = support_labels.to(device=support_features.device)
+        prototypes = self._class_prototypes(support_features, support_labels)
+        tail = min(self.tail_frames, support_features.shape[1], query_features.shape[1])
+        support_state = prototypes[:, -tail:, :].mean(dim=1)
+        query_state = query_features[:, -tail:, :].mean(dim=1)
+        support_state = F.normalize(support_state, dim=-1, eps=1e-6)
+        query_state = F.normalize(query_state, dim=-1, eps=1e-6)
+        return torch.matmul(query_state, support_state.transpose(0, 1)) * self.distance_scale
+
+
 @HEAD_REGISTRY.register()
 class ViT_CLIP(nn.Module):
     def __init__(self, cfg):
@@ -1032,6 +1060,23 @@ class ViT_CLIP(nn.Module):
             )
             self.register_buffer(
                 "multi_velocity_logit_delta", torch.tensor(0.0), persistent=False
+            )
+        self.terminal_state_enable = (
+            hasattr(cfg, "TERMINAL_STATE")
+            and getattr(cfg.TERMINAL_STATE, "ENABLE", False)
+        )
+        if self.terminal_state_enable:
+            terminal_cfg = cfg.TERMINAL_STATE
+            self.terminal_state_matcher = D2STTerminalStateMatcher(
+                dim=self.width,
+                tail_frames=int(getattr(terminal_cfg, "TAIL_FRAMES", 2)),
+                distance_scale=float(getattr(terminal_cfg, "DISTANCE_SCALE", 16.0)),
+            )
+            self.terminal_state_alpha = nn.Parameter(
+                torch.tensor(float(getattr(terminal_cfg, "ALPHA_INIT", -4.0)))
+            )
+            self.register_buffer(
+                "terminal_state_logit_delta", torch.tensor(0.0), persistent=False
             )
         self.class_conditioned_cross_attention_enable = (
             hasattr(cfg, "CLASS_CONDITIONED_CROSS_ATTENTION")
@@ -1258,6 +1303,17 @@ class ViT_CLIP(nn.Module):
                 )
             )
 
+        terminal_state_logits = None
+        if self.terminal_state_enable:
+            terminal_state_logits = self.terminal_state_matcher(
+                support_features_raw, query_features_raw, support_labels
+            )
+            self.terminal_state_logit_delta.copy_(
+                (terminal_state_logits - base_logits).detach().abs().mean().to(
+                    self.terminal_state_logit_delta
+                )
+            )
+
         class_conditioned_cross_attention_logits = None
         if self.class_conditioned_cross_attention_enable:
             class_conditioned_cross_attention_logits = self.class_conditioned_cross_attention(
@@ -1285,6 +1341,11 @@ class ViT_CLIP(nn.Module):
             multi_velocity_weight = torch.sigmoid(self.multi_velocity_alpha)
             logits = logits + multi_velocity_weight * (
                 multi_velocity_logits - base_logits.detach()
+            )
+        if terminal_state_logits is not None:
+            terminal_state_weight = torch.sigmoid(self.terminal_state_alpha)
+            logits = logits + terminal_state_weight * (
+                terminal_state_logits - base_logits.detach()
             )
         if class_conditioned_cross_attention_logits is not None:
             cross_weight = torch.sigmoid(self.class_conditioned_cross_attention_alpha)

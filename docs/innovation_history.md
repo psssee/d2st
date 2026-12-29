@@ -1151,3 +1151,16 @@ retained in queue logs; no completed experiment is claimed from them. Retry6
 used the dedicated test-only runner, d2st environment, GPU 0 (GPU 1 remained
 busy), and succeeded. Existing short-video decoder traceback for test video
 113474.webm recurred, as in the prior training/test logs.
+
+
+## 2026-12-29 Terminal-state episodic matching
+
+- **Status before execution:** unresolved.
+- **Base and branch:** exact base `4179edae8b906ef691e6b1dba82ad65fc815c99e`; branch `codex/terminal-state-matching`; records carried from `13f7612`.
+- **Observed classification errors:** paired 2,000-episode diagnostics found underneath-to-behind errors at 19/70 and 21/70 pair opportunities in baseline 1/5-shot, respectively. Dropping-onto errors primarily went to throwing/falling and dropping-next-to. Into was a stronger control. Per-class candidate and baseline accuracy, and all rates, are recorded in the previous ledger entry.
+- **Hypothesis:** classifying a clip partly by the mean feature of its last two sampled frames will help compare the query terminal state with support examples, especially for simulated underneath versus behind outcomes. It may also help separate onto from next-to or throwing/falling, though these may require motion cues. This is a generic support-conditioned class score with no test-class IDs.
+- **Prior work checked:** fixed-grid spatial pattern, instance spatial attention, segment motion, keyframe selector and hard class-pair curriculum are documented above. They were negative overall. This experiment adds only a two-frame endpoint comparison, without changing frame sampling, backbone, matcher, optimizer or episodic CE loss. The 2k confusion diagnostic is descriptive evidence, not a gain claim.
+- **Mechanism:** average the final two normalized temporal features per support class and query, compute cosine similarity, scale by 16, and fuse as a learned residual with alpha initialized to -4. It adds one scalar parameter and operates on existing frame features.
+- **Changed files:** `models/base/adapter.py`; complete config `config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_TERMINAL_STATE.yaml`; output `output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_TERMINAL_STATE`.
+- **Protocol:** SSv2-Full; seed 18; 5-way, 1-shot training with one query per class; 30,000 tasks; selection every 10,000 tasks; 10,000 test episodes per shot; episode seed 2026; shots [1,5]; GPU 1 in tmux d2st. Training selection still uses the legacy `test_few_shot.txt` loader. Compare to dual baseline 019bfb2 with matching protocol. Require both-shot aggregate comparison and targeted confusion rates.
+- **Expected comparison:** baseline test 67.100% / 82.304%; candidate change must reduce underneath-to-behind errors without trading off the main dropping-onto confusion group and improve or preserve both aggregate shot scores. One seed is exploratory.

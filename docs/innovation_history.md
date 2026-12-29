@@ -1050,3 +1050,11 @@ was retained. The queue now sources /opt/miniconda3/etc/profile.d/conda.sh,
 activates d2st, and uses fresh output directories baseline_retry1 and
 hard_pairs_retry1. The activation was checked with Python 3.10.20 and CUDA
 availability true.
+
+
+Scheduling adjustment on 2026-12-29. GPU 1 remained occupied at 95% and
+about 10,266 MiB, while GPU 0 became idle at 0% and 2 MiB. Per the
+server rule to default to GPU 1 when available, the diagnostic was moved to
+free GPU 0. The waiting retry2 queue was stopped before it launched. The
+script now uses CUDA_VISIBLE_DEVICES=0 and fresh baseline_retry3 /
+hard_pairs_retry3 output directories.

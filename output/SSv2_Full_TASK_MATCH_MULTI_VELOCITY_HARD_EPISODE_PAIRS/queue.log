@@ -1,0 +1,5 @@
+Waiting for GPU 1 at 2026-12-28T18:09:55+08:00, commit ea1d0927ed93f83fc01c24ce8c10640cbd71178b
+index, uuid, memory.used [MiB]
+1, GPU-a40650af-a70c-aa26-3676-464789520dad, 2 MiB
+Starting at 2026-12-28T20:20:18+08:00
+Finished at 2026-12-29T02:16:12+08:00, python=0 tee=0

@@ -955,8 +955,61 @@ The original short-clip fallback and retries are retained for parity.
 The server queue in scripts/run_hard_pairs.sh waits for three idle GPU 1
 checks, then executes the following in the d2st environment with PCI bus
 ordering. The run-local summarize.py checks both tests and the schedule.
-No result has yet been established.
+At preflight, no result had yet been established; the completed outcome is recorded below.
 
 ```bash
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1 python -u runs/run.py --cfg config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_HARD_EPISODE_PAIRS.yaml 2>&1 | tee output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_HARD_EPISODE_PAIRS/console.log
 ```
+
+
+#### 2026-12-29 Completed online hard-pair curriculum, verdict **negative**
+
+The run completed at 02:16 CST on 2026-12-29 in `d2st:hard-pairs` on
+physical GPU 1. `summary.json` reports complete status and passes its one-start,
+training, selection, tests, checkpoint, finish, finite-metric, schedule and
+exit checks. The launcher exit code is 0. The recorded split was 30,000
+training tasks, three 10,000-task selection passes and 10,000 test episodes
+for each shot, with episode seed 2026 and shots [1, 5]. Selection still used
+the legacy test loader and `test_few_shot.txt`.
+
+| SSv2-Full | 10k selection | 20k selection | 30k selection | 1-shot test | 5-shot test |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dual baseline 019bfb2 | 61.164% | 66.256% | 67.202% | 67.100% | 82.304% |
+| Hard episode pairs ea1d092 | 61.212% | 66.196% | 66.776% | 66.622% | 81.738% |
+| Difference, percentage points | +0.048 | -0.060 | -0.426 | -0.478 | -0.566 |
+
+The training sampler reached 0 / 2,000 / 6,500 hard tasks at 5k / 15k / 30k.
+At 30k it had recorded 29,018 mistakes over 600,000 pair opportunities and
+1,226 unique eligible hard pairs. This confirms execution of the intended
+schedule. It does not establish that the mined training pairs cover held-out
+test errors. The result is negative relative to the stated baseline on both
+final shot settings.
+
+Post-run class audit corrected an earlier class-name interpretation. Class
+IDs in the test log are local to the 24-way test split. Training IDs are local
+to the 64-way training split. Joining `test_few_shot.txt` video IDs to the
+official SSv2 annotation templates gives the following candidate per-class
+accuracies. These are absolute accuracies, not deltas from baseline.
+
+| Test template | 1-shot | 5-shot |
+| --- | ---: | ---: |
+| Dropping something onto something | 53.19% | 70.58% |
+| Pretending to put something into something | 68.39% | 83.41% |
+| Pretending to put something underneath something | 32.55% | 49.93% |
+| Pretending to put something behind something | 49.40% | 64.14% |
+| Dropping something next to something | 79.22% | 91.23% |
+| Showing something next to something | 84.17% | 93.62% |
+
+The test categories are a disjoint set from the 64 training templates. Thus a
+test-local ID must not be interpreted as the same numeric training class ID.
+The test log stores per-class accuracy only, not each query's predicted class
+or video ID. These results do not establish whether underneath, behind and
+dropping-onto errors are confused with one another. They suggest a shared
+spatial-destination/terminal-relation difficulty, while the stronger into and
+next-to controls show that this is not a blanket failure on all spatial
+prepositions. This remains a hypothesis pending a test-set confusion matrix.
+
+`summary.json` marks `review_errors: true`. The run has 112 decode error
+records / tracebacks across training and tests, including repeated reports for
+one test video. Logs are complete and the process exited successfully, but
+these decode issues must remain disclosed. No video-level cause is inferred.

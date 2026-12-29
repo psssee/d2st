@@ -1,0 +1,288 @@
+{
+  "checks": {
+    "one_start": true,
+    "train": true,
+    "selection": true,
+    "tests": true,
+    "checkpoint": true,
+    "finished": true,
+    "finite": true,
+    "schedule": true,
+    "exit": true
+  },
+  "status": "complete",
+  "decoding_records": 112,
+  "tracebacks": 112,
+  "curriculum": [
+    {
+      "tasks": 1,
+      "hard": 0,
+      "unique_pairs": 0,
+      "eligible": 0,
+      "errors": 3,
+      "opportunities": 20
+    },
+    {
+      "tasks": 1000,
+      "hard": 0,
+      "unique_pairs": 0,
+      "eligible": 63,
+      "errors": 2773,
+      "opportunities": 20000
+    },
+    {
+      "tasks": 2000,
+      "hard": 0,
+      "unique_pairs": 0,
+      "eligible": 931,
+      "errors": 4836,
+      "opportunities": 40000
+    },
+    {
+      "tasks": 3000,
+      "hard": 0,
+      "unique_pairs": 0,
+      "eligible": 1660,
+      "errors": 6736,
+      "opportunities": 60000
+    },
+    {
+      "tasks": 4000,
+      "hard": 0,
+      "unique_pairs": 0,
+      "eligible": 1821,
+      "errors": 8368,
+      "opportunities": 80000
+    },
+    {
+      "tasks": 5000,
+      "hard": 0,
+      "unique_pairs": 0,
+      "eligible": 1864,
+      "errors": 9888,
+      "opportunities": 100000
+    },
+    {
+      "tasks": 6000,
+      "hard": 191,
+      "unique_pairs": 173,
+      "eligible": 1881,
+      "errors": 11307,
+      "opportunities": 120000
+    },
+    {
+      "tasks": 7000,
+      "hard": 395,
+      "unique_pairs": 317,
+      "eligible": 1892,
+      "errors": 12577,
+      "opportunities": 140000
+    },
+    {
+      "tasks": 8000,
+      "hard": 575,
+      "unique_pairs": 416,
+      "eligible": 1906,
+      "errors": 13783,
+      "opportunities": 160000
+    },
+    {
+      "tasks": 9000,
+      "hard": 772,
+      "unique_pairs": 508,
+      "eligible": 1916,
+      "errors": 14920,
+      "opportunities": 180000
+    },
+    {
+      "tasks": 10000,
+      "hard": 979,
+      "unique_pairs": 587,
+      "eligible": 1921,
+      "errors": 16012,
+      "opportunities": 200000
+    },
+    {
+      "tasks": 11000,
+      "hard": 1186,
+      "unique_pairs": 666,
+      "eligible": 1929,
+      "errors": 17028,
+      "opportunities": 220000
+    },
+    {
+      "tasks": 12000,
+      "hard": 1363,
+      "unique_pairs": 719,
+      "eligible": 1937,
+      "errors": 17977,
+      "opportunities": 240000
+    },
+    {
+      "tasks": 13000,
+      "hard": 1554,
+      "unique_pairs": 767,
+      "eligible": 1941,
+      "errors": 18844,
+      "opportunities": 260000
+    },
+    {
+      "tasks": 14000,
+      "hard": 1773,
+      "unique_pairs": 820,
+      "eligible": 1941,
+      "errors": 19640,
+      "opportunities": 280000
+    },
+    {
+      "tasks": 15000,
+      "hard": 2000,
+      "unique_pairs": 862,
+      "eligible": 1944,
+      "errors": 20379,
+      "opportunities": 300000
+    },
+    {
+      "tasks": 16000,
+      "hard": 2316,
+      "unique_pairs": 909,
+      "eligible": 1946,
+      "errors": 21055,
+      "opportunities": 320000
+    },
+    {
+      "tasks": 17000,
+      "hard": 2623,
+      "unique_pairs": 953,
+      "eligible": 1950,
+      "errors": 21751,
+      "opportunities": 340000
+    },
+    {
+      "tasks": 18000,
+      "hard": 2914,
+      "unique_pairs": 993,
+      "eligible": 1950,
+      "errors": 22438,
+      "opportunities": 360000
+    },
+    {
+      "tasks": 19000,
+      "hard": 3208,
+      "unique_pairs": 1026,
+      "eligible": 1953,
+      "errors": 23042,
+      "opportunities": 380000
+    },
+    {
+      "tasks": 20000,
+      "hard": 3507,
+      "unique_pairs": 1057,
+      "eligible": 1955,
+      "errors": 23670,
+      "opportunities": 400000
+    },
+    {
+      "tasks": 21000,
+      "hard": 3806,
+      "unique_pairs": 1086,
+      "eligible": 1956,
+      "errors": 24278,
+      "opportunities": 420000
+    },
+    {
+      "tasks": 22000,
+      "hard": 4120,
+      "unique_pairs": 1103,
+      "eligible": 1958,
+      "errors": 24852,
+      "opportunities": 440000
+    },
+    {
+      "tasks": 23000,
+      "hard": 4403,
+      "unique_pairs": 1128,
+      "eligible": 1960,
+      "errors": 25412,
+      "opportunities": 460000
+    },
+    {
+      "tasks": 24000,
+      "hard": 4705,
+      "unique_pairs": 1146,
+      "eligible": 1960,
+      "errors": 25965,
+      "opportunities": 480000
+    },
+    {
+      "tasks": 25000,
+      "hard": 5006,
+      "unique_pairs": 1164,
+      "eligible": 1961,
+      "errors": 26471,
+      "opportunities": 500000
+    },
+    {
+      "tasks": 26000,
+      "hard": 5319,
+      "unique_pairs": 1179,
+      "eligible": 1961,
+      "errors": 26990,
+      "opportunities": 520000
+    },
+    {
+      "tasks": 27000,
+      "hard": 5595,
+      "unique_pairs": 1193,
+      "eligible": 1961,
+      "errors": 27475,
+      "opportunities": 540000
+    },
+    {
+      "tasks": 28000,
+      "hard": 5875,
+      "unique_pairs": 1205,
+      "eligible": 1961,
+      "errors": 28022,
+      "opportunities": 560000
+    },
+    {
+      "tasks": 29000,
+      "hard": 6179,
+      "unique_pairs": 1214,
+      "eligible": 1964,
+      "errors": 28526,
+      "opportunities": 580000
+    },
+    {
+      "tasks": 30000,
+      "hard": 6500,
+      "unique_pairs": 1226,
+      "eligible": 1964,
+      "errors": 29018,
+      "opportunities": 600000
+    }
+  ],
+  "selection_pct": [
+    61.212,
+    66.196,
+    66.776
+  ],
+  "shots": [
+    1,
+    5
+  ],
+  "test_pct": [
+    66.622,
+    81.738
+  ],
+  "baseline_019bfb2_pct": [
+    67.1,
+    82.304
+  ],
+  "delta_pp": [
+    -0.478,
+    -0.566
+  ],
+  "review_errors": true
+}

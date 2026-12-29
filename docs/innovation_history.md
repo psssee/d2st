@@ -1084,3 +1084,70 @@ report, and is not a diagnostic result. A dedicated runs/class_confusion_eval.py
 now loads the complete config, sets the boolean TRAIN.ENABLE = False in memory,
 and calls only test_few_shot for both shots. Fresh baseline_retry6 and
 hard_pairs_retry6 outputs are configured.
+
+
+#### Completed paired classification-confusion diagnostic
+
+The diagnostic completed for both checkpoints and shots using 2,000 fixed
+episodes per shot with episode seed 2026. CSV-derived class names use the
+official SSv2 templates joined through test video IDs. Outputs are in
+output/SSv2_Full_SPATIAL_RELATION_CONFUSION_DIAGNOSTIC/baseline_retry6 and
+hard_pairs_retry6. The confusion TSVs report true class, predicted class,
+misclassification count, co-occurrence opportunities and errors/opportunities.
+The sample class totals below are 396 to 423 appearances per class across the
+2,000 five-way episodes. These are diagnostic estimates, not the 10k final
+benchmark or a significance test.
+
+| True test class | Baseline 1-shot | Hard-pair 1-shot | Baseline 5-shot | Hard-pair 5-shot |
+| --- | ---: | ---: | ---: | ---: |
+| Dropping something onto something | 206/419 (49.2%) | 211/419 (50.4%) | 312/419 (74.5%) | 304/419 (72.6%) |
+| Pretending to put something underneath something | 124/417 (29.7%) | 130/417 (31.2%) | 185/417 (44.4%) | 206/417 (49.4%) |
+| Pretending to put something behind something | 173/396 (43.7%) | 189/396 (47.7%) | 239/396 (60.4%) | 271/396 (68.4%) |
+| Pretending to put something into something | 298/423 (70.4%) | 290/423 (68.6%) | 351/423 (83.0%) | 365/423 (86.3%) |
+
+The classification confusion hypothesis is supported for underneath versus
+behind. True underneath was predicted as behind 19/70 = 27.1% of paired
+opportunities in baseline 1-shot, rising to 24/70 = 34.3% in hard-pair 1-shot.
+For 5-shot the counts were 21/70 = 30.0% and 24/70 = 34.3%. The reverse
+direction, behind to underneath, was 15/70 = 21.4% and 14/70 = 20.0% at
+1-shot, and 18/70 = 25.7% and 12/70 = 17.1% at 5-shot. The asymmetry matters.
+The hardest underneath errors also went to picking up and lateral-motion classes.
+Thus it appears the model often recognizes object manipulation but confuses
+the destination relation or action outcome. This is based on predicted class
+labels, not video-to-video confusion.
+
+Dropping-onto has a different error profile. Its most common baseline 1-shot
+errors were throwing in the air and letting it fall (19/73 = 26.0%), pretending
+to put into (17/78 = 21.8%), and dropping next to (16/72 = 22.2%). At 5-shot
+the largest were throwing/falling (18/73 = 24.7%) and dropping next to
+(16/72 = 22.2%). It does not primarily confuse with underneath or behind.
+Pretending-into was a stronger control at 70.4%/83.0% baseline and was most
+often confused with failing to fit, not with underneath. A single blanket
+spatial-relation tweak would therefore not address all three classes equally.
+
+The hard-pair candidate did not reliably reduce the key relation confusions.
+Underneath-to-behind rose in both shots. Dropping-onto-to-next-to rose slightly
+at 1-shot (16/72 to 19/72) and fell at 5-shot (16/72 to 14/72). For the most
+frequent dropping-onto error to throwing/falling, 1-shot rose 19/73 to 23/73,
+while 5-shot fell 18/73 to 17/73. These 2k-episode differences are descriptive.
+
+**Targeted next direction:** add one lightweight, support-conditioned
+terminal-relation comparison that explicitly compares the query's last sampled
+frames to support examples' end-state features, while preserving the existing
+appearance and temporal matcher and original episodic CE loss. Give particular
+attention to separating under/behind/into relations, but measure dropping-onto
+against throwing/falling and dropping-next-to as its own error group. The
+training classes are disjoint from test classes, so do not add test-class-ID
+weights. Use coarse relation supervision derived only from the training class
+templates if needed, and report it as compositional supervision. Prior instance
+spatial attention and fixed-grid spatial pattern experiments were negative, so
+this must be a small paired ablation and must demonstrate improvement on the
+identified pairwise errors as well as both aggregate shot metrics.
+
+Two launch attempts before retry6 did not produce diagnostic results. The first
+lacked conda activation. The next exposed config-parser override behavior and
+was stopped immediately after accidental training startup. Both attempts were
+retained in queue logs; no completed experiment is claimed from them. Retry6
+used the dedicated test-only runner, d2st environment, GPU 0 (GPU 1 remained
+busy), and succeeded. Existing short-video decoder traceback for test video
+113474.webm recurred, as in the prior training/test logs.

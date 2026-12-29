@@ -1058,3 +1058,13 @@ server rule to default to GPU 1 when available, the diagnostic was moved to
 free GPU 0. The waiting retry2 queue was stopped before it launched. The
 script now uses CUDA_VISIBLE_DEVICES=0 and fresh baseline_retry3 /
 hard_pairs_retry3 output directories.
+
+
+Diagnostic config correction. The project Config applies command-line
+overrides recursively while loading the base YAML, before custom top-level
+keys are merged. This rejected command-line OUTPUT_DIR and custom confusion
+path fields before inference. Two complete diagnostic YAMLs now contain their
+own checkpoint, output path and confusion path. Runtime command only overrides
+TRAIN.ENABLE, a base key. Config construction was dry-run successfully in d2st.
+Prior retry3 produced no inference and is retained. Fresh retry4 outputs are
+used.

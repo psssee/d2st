@@ -1040,3 +1040,13 @@ are issued by scripts/run_spatial_relation_confusion.sh. It waits for GPU 1
 to report below 10% utilization and below 1,500 MiB, runs baseline then
 hard-pair candidate, and uses separate output directories. The first check at
 queue start saw GPU 1 at 29% and 10,074 MiB, so no inference had launched yet.
+
+
+Queue launch recovery on 2026-12-29. The first queued attempt reached the
+GPU-idle condition but failed before inference because noninteractive tmux did
+not activate conda and python was not on PATH. No test process started. The
+failed output at output/SSv2_Full_SPATIAL_RELATION_CONFUSION_DIAGNOSTIC/baseline
+was retained. The queue now sources /opt/miniconda3/etc/profile.d/conda.sh,
+activates d2st, and uses fresh output directories baseline_retry1 and
+hard_pairs_retry1. The activation was checked with Python 3.10.20 and CUDA
+availability true.

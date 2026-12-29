@@ -5,8 +5,8 @@ conda activate d2st
 cd /mnt/data/yanyi2025/lrc/code/D2ST-original-best-three-module
 base_ckpt=output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_CLASS_CONDITIONED_CROSS_ATTENTION_WITHOUT_CROSS_ATTENTION/checkpoints/checkpoint_best.pyth
 hard_ckpt=output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_HARD_EPISODE_PAIRS/checkpoints/checkpoint_best.pyth
-base_out=output/SSv2_Full_SPATIAL_RELATION_CONFUSION_DIAGNOSTIC/baseline_retry4
-hard_out=output/SSv2_Full_SPATIAL_RELATION_CONFUSION_DIAGNOSTIC/hard_pairs_retry4
+base_out=output/SSv2_Full_SPATIAL_RELATION_CONFUSION_DIAGNOSTIC/baseline_retry5
+hard_out=output/SSv2_Full_SPATIAL_RELATION_CONFUSION_DIAGNOSTIC/hard_pairs_retry5
 for target in "$base_out" "$hard_out"; do
   if test -e "$target"; then echo "Refusing to overwrite existing output: $target"; exit 2; fi
 done

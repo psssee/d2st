@@ -1068,3 +1068,10 @@ own checkpoint, output path and confusion path. Runtime command only overrides
 TRAIN.ENABLE, a base key. Config construction was dry-run successfully in d2st.
 Prior retry3 produced no inference and is retained. Fresh retry4 outputs are
 used.
+
+
+Another preflight note. Config construction itself creates OUTPUT_DIR/checkpoints.
+A dry-run left an empty baseline_retry4/checkpoints directory before launch,
+so the no-overwrite guard correctly refused to reuse it. No inference started.
+The per-checkpoint configs and queue now use fresh baseline_retry5 and
+hard_pairs_retry5 paths.

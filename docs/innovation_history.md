@@ -1225,3 +1225,13 @@ Tail corrected 39 / 35 and broke 47 / 26 predictions (1 / 5 shot). Middle correc
 tmux new-window -d -t d2st -n midpoint-gpu0 -c "$PWD" 'bash runs/queue_midpoint_gpu0.sh'
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 python -u runs/run.py --cfg config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_MIDPOINT_STATE_GPU0.yaml
 ```
+
+### 2026-12-30 GPU 0 result — negative
+
+Run 5c0fbf2, config and command as above. Completed train and both tests on the same legacy test-loader selection protocol, seed 18, 30,000 training tasks, 10,000 episodes per shot, episode seed 2026. Selection is not independent of test. Single-seed comparison.
+- Legacy selection at 10k/20k/30k (%) 60.106001, 65.530001, 66.554001. Best saved epoch index 2. Train log had one start, sequential 150 reports and 3 x 50 selection reports. Two sequential sets of 50 test reports, finite logged metrics. Decoder errors 44 / 69 (train / test), as in the baseline.
+- Test top-1 1/5 (%) dual 019bfb2 67.100 / 82.304, trained midpoint 66.402 / 81.490, changes -0.698 / -0.814 percentage points. Gate 0.017986 initially, 0.058940 at best checkpoint. Same checkpoint, midpoint off 66.310 / 81.430, tail 66.306 / 81.292. Midpoint vs off corrected 369 / 215, broke 323 / 185 in 50,000 queries per shot. This measures direct inference impact only. Training effects remain in shared features.
+- Recall (%) dual to midpoint 1/5. Pretend underneath 33.255 / 48.051 to 29.591 / 43.636. Pretend behind 45.976 / 62.120 to 46.506 / 63.422. Drop onto 53.478 / 71.449 to 52.899 / 69.855. Underneath 5-shot had 14 fixes and 14 regressions vs off, 929/2129 correct either way.
+- Directed errors per co-occurring opportunity in all 10k episodes (off to mid). Underneath to behind 96 to 91 of 372 (1-shot), 110 to 111 of 372 (5-shot). Reverse 86 to 79 and 62 to 62 of 372. Drop onto to throwing/falling 115 to 112 and 124 to 119 of 389. Drop onto to next to 107 to 107 and 76 to 76 of 364.
+- First 2000 episodes per shot vs archived 13f7612 dual, all pair opportunity counts match. Underneath to behind 19 to 16 and 21 to 27 of 70. Reverse 15 to 14 and 18 to 7 of 70. Drop onto to throwing/falling 19 to 22 and 18 to 22 of 73. Drop onto to next to 16 to 22 and 16 to 16 of 72. Small descriptive subsets. No consistent resolution of the target errors.
+- Fixed global temporal averaging plus one shared scalar gives little direct leverage over these relation errors. This does not identify where spatial or temporal evidence is lost. Retire the fixed two-frame variant as a main candidate.

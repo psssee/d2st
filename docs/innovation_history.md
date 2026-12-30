@@ -1280,3 +1280,26 @@ Verdict negative. Fails the predeclared joint criterion. Stop before 30k trainin
 - Files runs/patch_layer_audit.py, runs/relative_patch_val.py and runs/relative_patch_scores.py (prior frozen validation utilities), scripts/patch_layer_audit.sh, config/ssv2_full/ViT_SSv2_full_PATCH_LAYER_AUDIT_GPU0.yaml. Unique output output/SSv2_Full_PATCH_LAYER_AUDIT_GPU0. GPU 0, seed 18. Budget 1926 validation clips x 7 transitions, zero training or classification episodes. Inherited full training/testing config kept for compatibility, dedicated entry only. No selecting a checkpoint or testing in this run. Images and feature caches stay local to the user.
 
 Image reference: 16x16 zero-mean normalized luminance matches at stride 4 within three patches. Require std >0.04, similarity >=0.80, runner-up gap >=0.05 outside the immediate 3x3 candidates and return error <=4 px. Moving >=8 px and static =0 px. Report endpoint error in patches and hit rate within 8 px. Panels show strongest accepted movement in the first eligible clip per 120-index interval, independent of model errors. Results reflect textured regions with unambiguous local appearance, not ground-truth tracks. Run in d2st with CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 python -u runs/patch_layer_audit.py --cfg config/ssv2_full/ViT_SSv2_full_PATCH_LAYER_AUDIT_GPU0.yaml
+
+### 2026-12-30 outcome, frozen layer audit 5675f15
+
+GPU 0 completed with exit 0. All 1926 validation clips, seven frame transitions each, seed 18. Short clips with repeated sampling: {'1653': 6}. All six estimators compared at identical accepted positions. No supervised training or test scores. Pixel errors are distances to the texture reference. One patch spans 16 px.
+
+| Region | Layer | Windows | Mean error (pixels) | Within 8 px (%) | Clip-averaged error (pixels) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| moving | L3 | 102652 | 12.506 | 49.57 | 14.156 |
+| moving | L6 | 102652 | 12.612 | 46.98 | 14.344 |
+| moving | L9 | 102652 | 15.182 | 35.30 | 16.473 |
+| moving | L12 | 102652 | 16.254 | 28.63 | 17.407 |
+| moving | post | 102652 | 16.337 | 29.92 | 17.486 |
+| moving | zero | 102652 | 18.586 | 16.83 | 19.830 |
+| static | L3 | 239895 | 0.006 | 99.99 | 0.045 |
+| static | L6 | 239895 | 0.232 | 99.17 | 0.383 |
+| static | L9 | 239895 | 1.791 | 94.77 | 2.419 |
+| static | L12 | 239895 | 3.721 | 87.06 | 4.898 |
+| static | post | 239895 | 2.787 | 90.76 | 3.934 |
+| static | zero | 239895 | 0.000 | 100.00 | 0.000 |
+
+For 1909 clips with accepted moving points, L3 beats post-normalized features on 1655 clips. Descriptive best of the three intermediate layers. Clip averaging gives each clip equal weight.
+
+Status unresolved for action recognition. Image matches are proxies limited to textured, locally unambiguous patches. No annotated object identity, depth, or class-performance claim. The spatial matching screen remains negative. No 30k launch. Images remain on the server and in the local visualization folder.

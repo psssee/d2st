@@ -1,0 +1,23 @@
+2026-12-30T11:57:28+08:00 QUEUED 5675f1518338c111187bf13ed18c67234112b5e8
+2026-12-30T11:57:28+08:00 START
+/home/gis007/.conda/envs/d2st/lib/python3.10/site-packages/torchvision/transforms/_functional_video.py:6: UserWarning: The 'torchvision.transforms._functional_video' module is deprecated since 0.12 and will be removed in the future. Please use the 'torchvision.transforms.functional' module instead.
+  warnings.warn(
+/home/gis007/.conda/envs/d2st/lib/python3.10/site-packages/torchvision/transforms/_transforms_video.py:22: UserWarning: The 'torchvision.transforms._transforms_video' module is deprecated since 0.12 and will be removed in the future. Please use the 'torchvision.transforms' module instead.
+  warnings.warn(
+Loading config from config/ssv2_full/ViT_SSv2_full_PATCH_LAYER_AUDIT_GPU0.yaml.
+validation only 1926 ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'] Wed Dec 30 11:57:30 2026
+/home/gis007/.conda/envs/d2st/lib/python3.10/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+processed 2 images [0] Wed Dec 30 11:57:30 2026
+processed 202 images [0, 120] Wed Dec 30 11:57:34 2026
+processed 402 images [0, 120, 240, 360] Wed Dec 30 11:57:37 2026
+processed 602 images [0, 120, 240, 360, 480, 600] Wed Dec 30 11:57:40 2026
+processed 802 images [0, 120, 240, 360, 480, 600, 720] Wed Dec 30 11:57:43 2026
+processed 1002 images [0, 120, 240, 360, 480, 600, 720, 840, 960] Wed Dec 30 11:57:46 2026
+processed 1202 images [0, 120, 240, 360, 480, 600, 720, 840, 960, 1080, 1201] Wed Dec 30 11:57:49 2026
+processed 1402 images [0, 120, 240, 360, 480, 600, 720, 840, 960, 1080, 1201, 1320] Wed Dec 30 11:57:53 2026
+processed 1602 images [0, 120, 240, 360, 480, 600, 720, 840, 960, 1080, 1201, 1320] Wed Dec 30 11:57:56 2026
+processed 1802 images [0, 120, 240, 360, 480, 600, 720, 840, 960, 1080, 1201, 1320] Wed Dec 30 11:57:59 2026
+{"short": {"1653": 6}, "examples": [0, 120, 240, 360, 480, 600, 720, 840, 960, 1080, 1201, 1320], "clips": 1926, "moving": {"L3": {"n": 102652, "epe": 0.7816044115383929, "hit": 0.495703931730507}, "L6": {"n": 102652, "epe": 0.7882559077631099, "hit": 0.46981062229669174}, "L9": {"n": 102652, "epe": 0.9488883390748326, "hit": 0.35297899699957136}, "L12": {"n": 102652, "epe": 1.0158671389993628, "hit": 0.28626816817986983}, "post": {"n": 102652, "epe": 1.0210443759187624, "hit": 0.2992440478509917}, "zero": {"n": 102652, "epe": 1.1616527607027713, "hit": 0.16826754471417996}}, "static": {"L3": {"n": 239895, "epe": 0.0003777905828350729, "hit": 0.9998832822693262}, "L6": {"n": 239895, "epe": 0.014510515752592913, "hit": 0.9917255465933013}, "L9": {"n": 239895, "epe": 0.11193343577636837, "hit": 0.9476937826965964}, "L12": {"n": 239895, "epe": 0.23255075336213188, "hit": 0.8705808791346213}, "post": {"n": 239895, "epe": 0.17419847388182647, "hit": 0.9076054107005148}, "zero": {"n": 239895, "epe": 0.0, "hit": 1.0}}}
+2026-12-30T11:58:01+08:00 COMPLETE
+2026-12-30T11:58:01+08:00 EXIT=0

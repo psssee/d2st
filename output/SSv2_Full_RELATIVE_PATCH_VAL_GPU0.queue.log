@@ -1,0 +1,41 @@
+2026-12-30T11:46:07+08:00 QUEUED e675a4f6086c68f139200ebac0816bb0d807453a
+2026-12-30T11:46:07+08:00 START
+/home/gis007/.conda/envs/d2st/lib/python3.10/site-packages/torchvision/transforms/_functional_video.py:6: UserWarning: The 'torchvision.transforms._functional_video' module is deprecated since 0.12 and will be removed in the future. Please use the 'torchvision.transforms.functional' module instead.
+  warnings.warn(
+/home/gis007/.conda/envs/d2st/lib/python3.10/site-packages/torchvision/transforms/_transforms_video.py:22: UserWarning: The 'torchvision.transforms._transforms_video' module is deprecated since 0.12 and will be removed in the future. Please use the 'torchvision.transforms' module instead.
+  warnings.warn(
+Loading config from config/ssv2_full/ViT_SSv2_full_RELATIVE_PATCH_VAL_GPU0.yaml.
+strict dual checkpoint 2 {'task_match': 0.04681481793522835, 'multi_velocity': 0.024847937747836113}
+val 1926 Counter({10: 360, 9: 261, 0: 254, 3: 237, 7: 135, 6: 121, 2: 111, 1: 110, 11: 109, 4: 107, 8: 65, 5: 56})
+/home/gis007/.conda/envs/d2st/lib/python3.10/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+Wed Dec 30 11:46:10 2026 encoded 4 of 1926 short {}
+Wed Dec 30 11:46:12 2026 encoded 104 of 1926 short {}
+Wed Dec 30 11:46:14 2026 encoded 204 of 1926 short {}
+Wed Dec 30 11:46:16 2026 encoded 304 of 1926 short {}
+Wed Dec 30 11:46:19 2026 encoded 404 of 1926 short {}
+Wed Dec 30 11:46:21 2026 encoded 504 of 1926 short {}
+Wed Dec 30 11:46:23 2026 encoded 604 of 1926 short {}
+Wed Dec 30 11:46:25 2026 encoded 704 of 1926 short {}
+Wed Dec 30 11:46:27 2026 encoded 804 of 1926 short {}
+Wed Dec 30 11:46:29 2026 encoded 904 of 1926 short {}
+Wed Dec 30 11:46:31 2026 encoded 1004 of 1926 short {}
+Wed Dec 30 11:46:33 2026 encoded 1104 of 1926 short {}
+Wed Dec 30 11:46:34 2026 encoded 1204 of 1926 short {}
+Wed Dec 30 11:46:36 2026 encoded 1304 of 1926 short {}
+Wed Dec 30 11:46:38 2026 encoded 1404 of 1926 short {}
+Wed Dec 30 11:46:40 2026 encoded 1504 of 1926 short {}
+Wed Dec 30 11:46:41 2026 encoded 1604 of 1926 short {}
+Wed Dec 30 11:46:43 2026 encoded 1704 of 1926 short {1653: 6}
+Wed Dec 30 11:46:45 2026 encoded 1804 of 1926 short {1653: 6}
+Wed Dec 30 11:46:47 2026 encoded 1904 of 1926 short {1653: 6}
+Wed Dec 30 11:46:47 2026 encoded 1926 of 1926 short {1653: 6}
+RESULT {"shot": 1, "offset": 2026, "queries": 10000, "A": 6755, "A_fix": 0, "A_break": 0, "B": 6739, "B_fix": 71, "B_break": 87, "C": 6737, "C_fix": 114, "C_break": 132, "D": 6746, "D_fix": 119, "D_break": 128}
+RESULT {"shot": 1, "offset": 12026, "queries": 10000, "A": 6870, "A_fix": 0, "A_break": 0, "B": 6871, "B_fix": 98, "B_break": 97, "C": 6869, "C_fix": 111, "C_break": 112, "D": 6873, "D_fix": 124, "D_break": 121}
+RESULT {"shot": 1, "offset": 22026, "queries": 10000, "A": 6829, "A_fix": 0, "A_break": 0, "B": 6818, "B_fix": 95, "B_break": 106, "C": 6794, "C_fix": 108, "C_break": 143, "D": 6811, "D_fix": 120, "D_break": 138}
+RESULT {"shot": 5, "offset": 2026, "queries": 10000, "A": 8421, "A_fix": 0, "A_break": 0, "B": 8423, "B_fix": 69, "B_break": 67, "C": 8388, "C_fix": 92, "C_break": 125, "D": 8370, "D_fix": 86, "D_break": 137}
+RESULT {"shot": 5, "offset": 12026, "queries": 10000, "A": 8370, "A_fix": 0, "A_break": 0, "B": 8386, "B_fix": 85, "B_break": 69, "C": 8351, "C_fix": 103, "C_break": 122, "D": 8345, "D_fix": 97, "D_break": 122}
+RESULT {"shot": 5, "offset": 22026, "queries": 10000, "A": 8336, "A_fix": 0, "A_break": 0, "B": 8321, "B_fix": 61, "B_break": 76, "C": 8302, "C_fix": 88, "C_break": 122, "D": 8296, "D_fix": 88, "D_break": 128}
+DONE frozen validation 6
+2026-12-30T11:47:04+08:00 COMPLETE
+2026-12-30T11:47:04+08:00 EXIT=0

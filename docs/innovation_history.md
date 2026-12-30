@@ -1250,3 +1250,25 @@ Predeclared scoring. Hook the final ln_post for all 196 spatial tokens before CL
 ```bash
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 python -u runs/relative_patch_val.py --cfg config/ssv2_full/ViT_SSv2_full_RELATIVE_PATCH_VAL_GPU0.yaml
 ```
+
+### 2026-12-30 validation outcome, e675a4f
+
+Completed on GPU 0 with one launch, exit 0 and 1926 clips. The validation-only short-clip fallback was applied as logged below. For each draw the native dual model and vectorized score agreed on the first episode. Every TSV was checked against the summary and validation label order. No training or final test performed.
+
+Wed Dec 30 11:46:47 2026 encoded 1926 of 1926 short {1653: 6}
+
+Correct predictions out of 10000 per row. A dual, B appearance, C relative, D shuffled. Fixes and regressions compare C to A.
+
+| Shot | Offset | A | B | C | D | Fixes | Regressions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2026 | 6755 | 6739 | 6737 | 6746 | 114 | 132 |
+| 1 | 12026 | 6870 | 6871 | 6869 | 6873 | 111 | 112 |
+| 1 | 22026 | 6829 | 6818 | 6794 | 6811 | 108 | 143 |
+| 5 | 2026 | 8421 | 8423 | 8388 | 8370 | 92 | 125 |
+| 5 | 12026 | 8370 | 8386 | 8351 | 8345 | 103 | 122 |
+| 5 | 22026 | 8336 | 8321 | 8302 | 8296 | 88 | 122 |
+
+1-shot A/B/C/D (%): 68.180 / 68.093 / 68.000 / 68.100. C fixes 333, regressions 387. Class-wise C minus A correct counts {0: -18, 1: 8, 2: -28, 3: 0, 4: -8, 5: -4, 6: 14, 7: -2, 8: 6, 9: -3, 10: -5, 11: -14}.
+5-shot A/B/C/D (%): 83.757 / 83.767 / 83.470 / 83.370. C fixes 283, regressions 369. Class-wise C minus A correct counts {0: -35, 1: 19, 2: -62, 3: 2, 4: 10, 5: -10, 6: 25, 7: 2, 8: -13, 9: 5, 10: -14, 11: -15}.
+
+Verdict negative. Fails the predeclared joint criterion. Stop before 30k training. Repeated episodes share clips. This pilot does not estimate generalization to test classes or the effect of a learned relation model.

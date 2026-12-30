@@ -206,7 +206,21 @@ def train_epoch(train_loader, model, optimizer, train_meter, cur_epoch, cfg, val
 
         # optimize
         if ((cur_iter + 1) % cfg.TRAIN.BATCH_SIZE_PER_TASK == 0):
+            inspect_relation = (cur_iter + 1) in (4, 20, 100) and getattr(
+                getattr(cfg, "L3_RELATION", None), "ENABLE", False
+            )
+            if inspect_relation:
+                params = dict(model.named_parameters())
+                gate = next(p for n, p in params.items() if n.endswith("relation_alpha"))
+                enc = next(p for n, p in params.items() if n.endswith("relation_head.encoder.0.weight"))
+                before = gate.detach().item()
+                grad_norm = enc.grad.detach().norm().item()
+                if not math.isfinite(grad_norm) or not torch.isfinite(gate.grad).all():
+                    raise FloatingPointError("Nonfinite relation gradient")
             optimizer.step()
+            if inspect_relation:
+                logger.info("Relation update task=%d loss=%.6f encoder_grad=%.8g alpha=%.8f->%.8f",
+                            cur_iter + 1, loss.item(), grad_norm, before, gate.item())
             optimizer.zero_grad()
 
         # Compute the errors.
@@ -279,6 +293,35 @@ def eval_epoch(val_loader, model, val_meter, cur_epoch, cfg):
     return val_acc
 
 
+def _freeze_backbone(model, optimizer):
+    # Keep the pretrained CLIP backbone frozen while training D2ST extensions.
+    trainable_markers = (
+        'class_embedding',
+        'temporal_embedding',
+        'Adapter',
+        'ln_post',
+        'classification_layer',
+        'focus_branch',
+        'focus_alpha',
+        'task_matcher',
+        'task_match_alpha',
+        'proto_calibrator',
+        'proto_calib_alpha',
+        'multi_velocity_matcher',
+        'multi_velocity_alpha',
+        'relation_alpha', 'relation_head',
+        'class_conditioned_cross_attention',
+        'class_conditioned_cross_attention_alpha',
+    )
+    for name, param in model.named_parameters():
+        if not any(marker in name for marker in trainable_markers):
+            param.requires_grad = False
+        if name.endswith("relation_alpha") or 'relation_head.' in name:
+            included = any(param is p for group in optimizer.param_groups for p in group["params"])
+            if not param.requires_grad or not included:
+                raise RuntimeError("Relation head and gate must be trainable and in the optimizer")
+
+
 def train_few_shot(cfg):
     """
     Train a video model for many epochs on train set and evaluate it on val set.
@@ -334,27 +377,7 @@ def train_few_shot(cfg):
     cur_epoch = 0
     shuffle_dataset(train_loader, cur_epoch)
 
-    # Keep the pretrained CLIP backbone frozen while training D2ST extensions.
-    trainable_markers = (
-        'class_embedding',
-        'temporal_embedding',
-        'Adapter',
-        'ln_post',
-        'classification_layer',
-        'focus_branch',
-        'focus_alpha',
-        'task_matcher',
-        'task_match_alpha',
-        'proto_calibrator',
-        'proto_calib_alpha',
-        'multi_velocity_matcher',
-        'multi_velocity_alpha',
-        'class_conditioned_cross_attention',
-        'class_conditioned_cross_attention_alpha',
-    )
-    for name, param in model.named_parameters():
-        if not any(marker in name for marker in trainable_markers):
-            param.requires_grad = False
+    _freeze_backbone(model, optimizer)
 
     if du.is_master_proc() and cfg.LOG_MODEL_INFO:
         for name, param in model.named_parameters():

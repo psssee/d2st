@@ -1,0 +1,85 @@
+/home/gis007/.conda/envs/d2st/lib/python3.10/site-packages/torchvision/transforms/_functional_video.py:6: UserWarning: The 'torchvision.transforms._functional_video' module is deprecated since 0.12 and will be removed in the future. Please use the 'torchvision.transforms.functional' module instead.
+  warnings.warn(
+/home/gis007/.conda/envs/d2st/lib/python3.10/site-packages/torchvision/transforms/_transforms_video.py:22: UserWarning: The 'torchvision.transforms._transforms_video' module is deprecated since 0.12 and will be removed in the future. Please use the 'torchvision.transforms' module instead.
+  warnings.warn(
+Strict checkpoint OK {'relation': 0.021703023463487625, 'task_match': 0.04509284347295761, 'multi_velocity': 0.0243025254458189}
+/home/gis007/.conda/envs/d2st/lib/python3.10/site-packages/torch/functional.py:505: UserWarning: torch.meshgrid: in an upcoming release, it will be required to pass the indexing argument. (Triggered internally at /pytorch/aten/src/ATen/native/TensorShape.cpp:4382.)
+  return _VF.meshgrid(tensors, **kwargs)  # type: ignore[attr-defined]
+encoded 4 Thu Dec 31 08:50:31 2026
+encoded 604 Thu Dec 31 08:50:39 2026
+encoded 1204 Thu Dec 31 08:50:46 2026
+encoded 1804 Thu Dec 31 08:50:53 2026
+validation only 1926 {1653: 6}
+shot 1 queries 30000
+learned 23.44 by_offset [2270, 2372, 2390] spread 1.24514
+shared 22.9367 by_offset [2276, 2255, 2350] spread 1.3023
+independent 22.7433 by_offset [2228, 2268, 2327] spread 1.30457
+pre 23.4133 by_offset [2274, 2363, 2387] spread 1.31525
+off 68.7867 by_offset [6823, 6929, 6884] spread 1.8075
+full 68.8067 by_offset [6821, 6925, 6896] spread 1.77008
+reweight_only 68.7733 by_offset [6822, 6928, 6882] spread 1.76718
+independent_full 68.78 by_offset [6814, 6925, 6895] spread 1.77006
+reverse 22.0067 by_offset [2170, 2220, 2212] spread 1.21885
+ratio 0.01495
+vs off changed 235 fixed 88 broke 82
+vs reweight_only changed 237 fixed 90 broke 80
+vs independent_full changed 125 fixed 51 broke 43
+difference_after_independent_shuffle 0.48703
+margin strata 0 0.1 eligible 2134 mean off margin 0.12614
+top2 off correct 1153 accuracy 54.03 fixed 0 broke 0 net per offset [0, 0, 0]
+top2 learned correct 1118 accuracy 52.39 fixed 531 broke 566 net per offset [-14, -31, 10]
+top2 pre correct 1109 accuracy 51.968 fixed 525 broke 569 net per offset [-16, -31, 3]
+top2 independent correct 1117 accuracy 52.343 fixed 541 broke 577 net per offset [-12, -16, -8]
+top2 reverse correct 1078 accuracy 50.515 fixed 522 broke 597 net per offset [-12, -52, -11]
+top2 full correct 1160 accuracy 54.358 fixed 89 broke 82 net per offset [-1, -4, 12]
+margin strata 0.1 0.25 eligible 3274 mean off margin 0.46044
+top2 off correct 2026 accuracy 61.881 fixed 0 broke 0 net per offset [0, 0, 0]
+top2 learned correct 1672 accuracy 51.069 fixed 625 broke 979 net per offset [-89, -129, -136]
+top2 pre correct 1670 accuracy 51.008 fixed 625 broke 981 net per offset [-89, -127, -140]
+top2 independent correct 1633 accuracy 49.878 fixed 609 broke 1002 net per offset [-105, -141, -147]
+top2 reverse correct 1704 accuracy 52.046 fixed 651 broke 973 net per offset [-81, -118, -123]
+top2 full correct 2026 accuracy 61.881 fixed 0 broke 0 net per offset [0, 0, 0]
+margin strata 0.25 1.0 eligible 19965 mean off margin 2.89772
+top2 off correct 17457 accuracy 87.438 fixed 0 broke 0 net per offset [0, 0, 0]
+top2 learned correct 10416 accuracy 52.171 fixed 1267 broke 8308 net per offset [-2362, -2315, -2364]
+top2 pre correct 10321 accuracy 51.695 fixed 1268 broke 8404 net per offset [-2395, -2352, -2389]
+top2 independent correct 10373 accuracy 51.956 fixed 1261 broke 8345 net per offset [-2327, -2366, -2391]
+top2 reverse correct 10044 accuracy 50.308 fixed 1269 broke 8682 net per offset [-2497, -2474, -2442]
+top2 full correct 17457 accuracy 87.438 fixed 0 broke 0 net per offset [0, 0, 0]
+shot 5 queries 30000
+learned 27.9 by_offset [2834, 2759, 2777] spread 0.6371
+shared 25.98 by_offset [2643, 2569, 2582] spread 0.67151
+independent 25.7067 by_offset [2627, 2541, 2544] spread 0.6696
+pre 27.7233 by_offset [2817, 2756, 2744] spread 0.69211
+off 83.9567 by_offset [8469, 8413, 8305] spread 2.14177
+full 83.96 by_offset [8473, 8407, 8308] spread 2.0966
+reweight_only 83.9633 by_offset [8470, 8414, 8305] spread 2.09418
+independent_full 83.95 by_offset [8470, 8406, 8309] spread 2.09634
+reverse 23.7633 by_offset [2409, 2306, 2414] spread 0.62073
+ratio 0.00646
+vs off changed 64 fixed 27 broke 26
+vs reweight_only changed 64 fixed 26 broke 27
+vs independent_full changed 30 fixed 14 broke 11
+difference_after_independent_shuffle 0.46363
+margin strata 0 0.1 eligible 2445 mean off margin 0.19415
+top2 off correct 1378 accuracy 56.36 fixed 0 broke 0 net per offset [0, 0, 0]
+top2 learned correct 1294 accuracy 52.924 fixed 539 broke 623 net per offset [-42, -41, -1]
+top2 pre correct 1286 accuracy 52.597 fixed 537 broke 629 net per offset [-47, -43, -2]
+top2 independent correct 1245 accuracy 50.92 fixed 524 broke 657 net per offset [-54, -65, -14]
+top2 reverse correct 1161 accuracy 47.485 fixed 500 broke 717 net per offset [-78, -74, -65]
+top2 full correct 1379 accuracy 56.401 fixed 27 broke 26 net per offset [4, -6, 3]
+margin strata 0.1 0.25 eligible 3839 mean off margin 0.72846
+top2 off correct 2766 accuracy 72.05 fixed 0 broke 0 net per offset [0, 0, 0]
+top2 learned correct 2047 accuracy 53.321 fixed 582 broke 1301 net per offset [-258, -241, -220]
+top2 pre correct 2041 accuracy 53.165 fixed 579 broke 1304 net per offset [-264, -241, -220]
+top2 independent correct 1985 accuracy 51.706 fixed 541 broke 1322 net per offset [-280, -266, -235]
+top2 reverse correct 1940 accuracy 50.534 fixed 554 broke 1380 net per offset [-286, -261, -279]
+top2 full correct 2766 accuracy 72.05 fixed 0 broke 0 net per offset [0, 0, 0]
+margin strata 0.25 1.0 eligible 21859 mean off margin 3.69867
+top2 off correct 21043 accuracy 96.267 fixed 0 broke 0 net per offset [0, 0, 0]
+top2 learned correct 12204 accuracy 55.831 fixed 388 broke 9227 net per offset [-2938, -2920, -2981]
+top2 pre correct 12129 accuracy 55.487 fixed 384 broke 9298 net per offset [-2961, -2959, -2994]
+top2 independent correct 11883 accuracy 54.362 fixed 380 broke 9540 net per offset [-3044, -3053, -3063]
+top2 reverse correct 11218 accuracy 51.32 fixed 354 broke 10179 net per offset [-3282, -3321, -3222]
+top2 full correct 21043 accuracy 96.267 fixed 0 broke 0 net per offset [0, 0, 0]
+probe complete

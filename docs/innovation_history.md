@@ -1316,3 +1316,37 @@ Status unresolved for action recognition. Image matches are proxies limited to t
 ```bash
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 python -u runs/run.py --cfg config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_L3_RELATION_GPU0.yaml
 ```
+
+### 2026-12-31 joint training result — negative
+
+Run source 447fa1d, command, output and config above. GPU 0 finished 2026-12-30 19:40 CST, exit 0. Single launch, 150 ordered train reports, 3 x 50 ordered selection reports, 2 x 50 ordered test reports, finite logged values. Both tests restored the selected checkpoint (index 2). The checkpoint also loaded strictly for the post hoc audit. Decoder error counts 44 in train.log and 69 in test.log were the same as dual. Pre-existing short-video handling and legacy test-list selection remain limitations. Single seed 18. The selection numbers are not independent validation.
+
+| SSv2-Full % | selection 10k | 20k | 30k | test 1-shot | test 5-shot |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| dual 019bfb2 | 61.164 | 66.256 | 67.202 | 67.100 | 82.304 |
+| L3 joint | 61.168 | 66.016 | 66.862 | 66.750 | 81.790 |
+| same L3 weights, relation off | | | | 66.702 | 81.794 |
+| same L3 weights, shared shuffled positions | | | | 66.760 | 81.784 |
+
+Changes vs dual -0.350 / -0.514 pp. Gate sigmoid at selection points 0.026291, 0.022175 and 0.021703. On 50000 queries per shot, activation vs off changed 363 / 157 predictions, corrected 145 / 61 and broke 121 / 63. Relative to shared shuffle, 174 / 64 changed with net -5 / +3 correct. Off retains joint-training effects, so these contrasts cannot identify a causal training effect. Each count and denominator checked against prediction rows for 552 directed pairs per shot per period.
+
+| Test ID | dual 1 / 5 | L3 1 / 5 |
+| --- | --- | --- |
+| 3 drop onto | 53.478 / 71.449 | 48.841 / 67.971 |
+| 12 pretend underneath | 33.255 / 48.051 | 32.879 / 48.567 |
+| 10 pretend behind | 45.976 / 62.120 | 45.494 / 61.301 |
+| 11 pretend into | 68.388 / 82.783 | 70.301 / 84.266 |
+| 19 show empty | 45.186 / 63.619 | 47.412 / 65.119 |
+| 17 remove to reveal behind | 77.313 / 89.922 | 73.564 / 87.683 |
+
+All 10k episodes, directed error counts off → learned → shuffled (1 / 5 shots). Underneath to behind 97→96→97 / 111→111→111 of 372. Reverse 84→85→85 / 78→78→77. Drop onto to throw/fall 97→97→97 / 110→111→111 of 389. Onto to next-to 96→95→95 / 75→77→76 of 364. Of 1059 / 663 wrong drop-onto predictions, 1043 / 653 had the same wrong class in all three modes. On the first 2000 episodes, all pair opportunities match archived dual 13f7612. Dual to joint underneath to behind 19→17 / 21→22 of 70, reverse 15→17 / 18→13. Onto to throw/fall 19→23 / 18→22 of 73, onto to next-to 16→15 / 16→17 of 72. No consistent improvement.
+
+Post hoc validation score and margin checks. Reuse val_few_shot.txt, the archived 748cfac sampler and batched dual score, with separate fixed frames (20261211 + index), 1926 validation clips including one short clip resampled as in the prior validation screen. Three sets of 2000 5-way tasks per shot (offsets 2026, 12026, 22026 plus seed 18). No parameter fit. Predictions and native logits agreed within tolerance on the first episode per set. For reproduction with the saved checkpoint present, from the repository root in d2st
+```bash
+out=output/SSv2_Full_TASK_MATCH_MULTI_VELOCITY_L3_RELATION_GPU0
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python -u "$out/val_margin_audit.py" "$out"
+```
+
+- Raw validation top-1 (%), 1 / 5. Branch alone 23.440 / 27.900, before encoder residual 23.413 / 27.723, shared shuffle 22.937 / 25.980, independent per-clip shuffle 22.743 / 25.707, reversed support transitions 22.007 / 23.763. Off 68.787 / 83.957, full 68.807 / 83.960, with only base subtraction 68.773 / 83.963. Weighted branch within-query class score spread divided by off score spread (ratio of means) 1.495% / 0.646%. This excludes the subtraction of the common base term in fusion.
+- Bottom 10% off top-two margins, conditional on true class among top two. Off 1153/2134 and 1378/2445, using relation alone for the same two choices 1118/2134 and 1294/2445. It corrected 531 / 539 but broke 566 / 623. These diagnostics do not support overriding the dual score on ambiguous queries. They are exploratory on repeated clips, not final test claims.
+- Decision. Retire the current shared global relation histogram as a default addition. Before more full runs, test whether support-conditioned selection of moving regions and retaining which reference region they approach can resolve close decisions. The fixed sector aggregation loses patch identities and averages all seven transitions. This is a hypothesis only. [MPL, CVPR 2026](https://cvpr.thecvf.com/virtual/2026/poster/36569) motivates conditioning correspondence on the support/query match. [Trokens, arXiv:2508.03695](https://arxiv.org/abs/2508.03695) preprint motivates selecting relevant points before measuring relations. Neither constitutes evidence of improvement here.

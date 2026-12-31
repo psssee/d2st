@@ -1353,7 +1353,7 @@ CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python -u "$out
 
 ## 2026-12-31 L3 relation auxiliary episode classification (B)
 
-- Status unresolved. Branch codex/l3-relation-aux-ce checked at 4179edae8b906ef691e6b1dba82ad65fc815c99e, records 2cdc6d4. Restore A source from 447fa1d after recording the plan. User authorized a full train and both tests. No warm-start, region selection, change to inference scores, new parameters, or learning-rate search.
+- Status completed, mixed. Branch codex/l3-relation-aux-ce checked at 4179edae8b906ef691e6b1dba82ad65fc815c99e, records 2cdc6d4. Restore A source from 447fa1d after recording the plan. User authorized a full train and both tests. No warm-start, region selection, change to inference scores, new parameters, or learning-rate search.
 - Failure mode. A (2cdc6d4) test 66.750 / 81.790 vs dual 019bfb2 67.100 / 82.304. Relation-only validation 23.440 / 27.900 on the archived 1926-video diagnostic, and final gate 0.021703. Relation gradients from the fused decision are scaled by that gate. Hypothesis: applying episode cross-entropy directly to the unscaled-by-gate relation scores can improve discrimination on confused actions and complement the dual path. It can also disturb shared adapters. This is an ablation of supervision.
 - Audit. Checked server refs against a fresh client fetch of 2cdc6d4, git log --all, existing configs, code, outputs and ledger for relation/auxiliary supervision, including cf84f40, fe733b7, 748cfac, 447fa1d, hard-pair curriculum and class competition. The baseline 64-way global classification loss and an additional five-way relation objective differ in labels and parameters. [Deeply-Supervised Nets, AISTATS 2015](https://arxiv.org/abs/1409.5185) motivates companion supervision on intermediate representations. Here we use the existing support-conditioned score without a new classifier. [MPL, CVPR 2026](https://cvpr.thecvf.com/virtual/2026/poster/36569) motivates compatibility of features and query-support matching. No prototype refiner here. Neither paper establishes the effect of this loss in D2ST.
 - Single intervention. Fused episodic CE + 2 * global 64-way CE + 0.05 * relation episodic CE. Use local target_labels in sorted support-label order and the same scale 16 as A, before sigmoid gating. Fixed 0.05 is an exploratory coefficient chosen to provide a direct gradient without assigning the new task equal loss weight. The branch shares layers 1-3 with the main path. Existing accumulation and optimization kept. Track raw auxiliary CE, standalone branch accuracy and relation-only test predictions alongside learned/off/shuffled modes. These diagnostics do not select checkpoints.
@@ -1363,3 +1363,35 @@ CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python -u "$out
 ```bash
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 python -u runs/run.py --cfg config/ssv2_full/ViT_SSv2_full_TASK_MATCH_MULTI_VELOCITY_L3_AUX_CE_GPU0.yaml
 ```
+
+### B results, 2026-12-31
+
+- Completed once on GPU 0 (08:57–14:55 CST, queue exit 0). Training source 61621ae. All 150 training, 150 selection and 100 formal test progress reports checked in order, with no duplicate start or nonfinite metric. Both tests loaded checkpoint_best.pyth from epoch index 2. Selection still uses the legacy test list. Formal test uses 10000 five-way episodes per shot, 50000 queries per shot, fixed episode seed 2026. The table reports top-1 in percent.
+
+| Run | Selection 10k | 20k | 30k | Test 1-shot | Test 5-shot |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dual 019bfb2 | 61.164 | 66.256 | 67.202 | 67.100 | 82.304 |
+| A 2cdc6d4 | 61.168 | 66.016 | 66.862 | 66.750 | 81.790 |
+| B full | 60.008 | 66.526 | 67.542 | 67.500 | 82.188 |
+| B relation off | — | — | — | 67.506 | 82.184 |
+| B shared spatial shuffle | — | — | — | 67.490 | 82.184 |
+| B relation only | — | — | — | 24.334 | 26.698 |
+
+- **Mixed**. Relative to A, B gained 0.750 / 0.398 percentage points. Episode ids, truths and candidate lists align. B fixed 3925 / 2580 errors and broke 3550 / 2381 correct predictions. Relative to dual, B gained 0.400 and lost 0.116 points (+200 / -58 correct). Dual has aggregate class results here, so the latter differences are counts without paired inference. Only one training seed. No evidence yet of a reproducible trade-off.
+- The final gate was 0.023936. Off to full changed 52 / 21 predictions, fixed 19 / 8 and broke 22 / 6. A off scored 66.702 / 81.794. Most of the gain over A remains with the branch disabled at inference. Changes to the shared representation during training are plausible. These controls do not establish spatial reasoning.
+
+Post hoc class breakdown, raw correct counts. The last row includes the other 21 classes.
+
+| True class | Queries per shot | Dual 1 / 5 | A 1 / 5 | B 1 / 5 |
+| --- | ---: | ---: | ---: | ---: |
+| 20 spill behind | 2137 | 1372 / 1746 | 1335 / 1726 | 1325 / 1654 |
+| 10 pretend behind | 2075 | 954 / 1289 | 944 / 1272 | 912 / 1204 |
+| 17 remove to reveal behind | 2054 | 1588 / 1847 | 1511 / 1801 | 1529 / 1768 |
+| Remaining classes | 43734 | 29636 / 36270 | 29585 / 36096 | 29984 / 36468 |
+
+- For these three classes combined B lost 148 / 256 correct predictions vs dual, and gained 348 / 198 elsewhere. B with relation disabled got 3770 / 4626 correct on the three classes vs full 3766 / 4626. Repeated queries include only 17, 23 and 88 distinct source clips available respectively. The grouping is exploratory and must not drive test-class-specific rules.
+- Directed errors A → B over all episodes (1 / 5 shots) when the alternative was offered. Spill behind → pour out 163→170 / 106→143 of 367, reverse 61→69 / 24→29. Pretend behind → pretend into 91→96 / 70→92 of 363, reverse 39→67 / 24→32. Remove to reveal → pull left to right 34→48 / 12→26 of 368. In 5-shot the direct correct-to-this-error vs this-error-to-correct transitions were 54 vs 14, 21 vs 7 and 15 vs 2 respectively. Remaining changes include switches between wrong answers.
+- Underneath → behind 96→95 / 111→112 of 372, reverse 85→86 / 78→75. Drop onto → next to 95→119 / 77→98 of 364, onto → throw and fall 97→101 / 111→101 of 389. The archived dual 13f7612 has a shorter comparison window. First 2000 episodes dual → B, 5-shot only, spill behind → pour out 19→34 of 72, pretend behind → pretend into 17→17 of 71, onto → next to 16→19 of 72.
+- The 2-D relative motion bins pool across patch identities without explicitly tracking occlusion or which region is revealed. Loss of these cues is a hypothesis. Keep B as a candidate. Check paired training seeds against dual before changing fusion or supervision. Do not tune separate models by test shot.
+- With pour out among the five candidates, correct spill-behind decisions A → B were 137→137 / 210→162 of 367. Without it they were 1198→1188 / 1516→1492 of 1770. This accounts for 48 of the 72 net 5-shot losses on that class vs A. The 5-shot counts were identical for B off. Other candidates also matter, e.g. even without pretend into, pretend behind lost 49 correct predictions (1069→1020 of 1712).
+- Standalone B relation scores on the legacy selection list at 10k / 20k / 30k were 24.300 / 24.566 / 24.286%. They did not select the checkpoint.

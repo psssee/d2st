@@ -559,16 +559,21 @@ class ResidualAttentionBlock(nn.Module):
 class Transformer(nn.Module):
     def __init__(self, cfg):
         super().__init__()
+        # Non-reentrant checkpointing permits gradient probes via autograd.grad.
+        self.reentrant = getattr(cfg.TRAIN, "CHECKPOINT_REENTRANT", True)
         self.use_checkpoint = hasattr(cfg.TRAIN, "GRADIENT_CHECKPOINT") and cfg.TRAIN.GRADIENT_CHECKPOINT
         self.resblocks = nn.ModuleList([ResidualAttentionBlock(cfg) for _ in range(cfg.ADAPTER.LAYERS)])
 
-    def forward(self, x):
-        for block in self.resblocks:
+    def forward(self, x, capture=None):
+        early = None
+        for depth, block in enumerate(self.resblocks, 1):
             if self.use_checkpoint and self.training:
-                x = torch.utils.checkpoint.checkpoint(block, x)
+                x = torch.utils.checkpoint.checkpoint(block, x, use_reentrant=self.reentrant)
             else:
                 x = block(x)
-        return x
+            if depth == capture:
+                early = x
+        return x if capture is None else (x, early)
 
 
 class D2STFocusResidual(nn.Module):
@@ -1033,6 +1038,24 @@ class ViT_CLIP(nn.Module):
             self.register_buffer(
                 "multi_velocity_logit_delta", torch.tensor(0.0), persistent=False
             )
+        relation = getattr(cfg, "L3_RELATION", None)
+        self.relation_enable = getattr(relation, "ENABLE", False)
+        self.relation_train_only = getattr(relation, "TRAIN_ONLY", False)
+        if self.relation_train_only and (
+            not self.relation_enable or getattr(relation, "AUX_CE_WEIGHT", 0.0) <= 0
+        ):
+            raise ValueError("TRAIN_ONLY requires a relation head and positive auxiliary weight")
+        if self.relation_enable:
+            from models.base.l3_relation import L3Relation
+            self.relation_layer = int(relation.LAYER)
+            if not 1 <= self.relation_layer <= self.layers:
+                raise ValueError("Invalid relation feature layer")
+            with torch.random.fork_rng(devices=[]):
+                self.relation_head = L3Relation(
+                    relation, self.num_frames, cfg.DATA.TRAIN_CROP_SIZE // self.patch_size
+                )
+            if not self.relation_train_only:
+                self.relation_alpha = nn.Parameter(torch.tensor(float(relation.ALPHA_INIT)))
         self.class_conditioned_cross_attention_enable = (
             hasattr(cfg, "CLASS_CONDITIONED_CROSS_ATTENTION")
             and getattr(cfg.CLASS_CONDITIONED_CROSS_ATTENTION, "ENABLE", False)
@@ -1054,6 +1077,8 @@ class ViT_CLIP(nn.Module):
 
     def get_fusion_weights(self):
         weights = {}
+        if self.relation_enable and not self.relation_train_only:
+            weights["relation"] = self.relation_alpha.detach().sigmoid().item()
         if self.focus_enable:
             weights["focus"] = torch.sigmoid(self.focus_alpha).detach().item()
         if self.task_match_enable:
@@ -1141,7 +1166,7 @@ class ViT_CLIP(nn.Module):
         dist = 1 - frame_sim
         return dist.min(3)[0].sum(2) + dist.min(2)[0].sum(2)
 
-    def get_feat(self, x):
+    def get_feat(self, x, with_relation=False):
         x = self.conv1(x)  # b*t c h w
         x = rearrange(x, 'b c h w -> b (h w) c')
         # b*t h*w+1 c
@@ -1156,16 +1181,28 @@ class ViT_CLIP(nn.Module):
 
         x = self.ln_pre(x)
         x = x.permute(1, 0, 2)
-        x = self.transformer(x)
+        if with_relation:
+            x, early = self.transformer(x, capture=self.relation_layer)
+            patches = early[1:].transpose(0, 1).reshape(
+                -1, self.num_frames, early.size(0) - 1, early.size(-1)
+            )
+            flow = self.relation_head.flow(patches)
+        else:
+            x = self.transformer(x)
         x = x.permute(1, 0, 2)
         x = self.ln_post(x)
         x = x[:, 0, :]
-        return x
+        return (x, flow) if with_relation else x
 
     def forward(self, inputs):
         support_images, query_images = inputs['support_set'], inputs['target_set']
-        support_features = self.get_feat(support_images)
-        query_features = self.get_feat(query_images)
+        use_relation = self.relation_enable and (self.training or not self.relation_train_only)
+        if use_relation:
+            support_features, support_flow = self.get_feat(support_images, with_relation=True)
+            query_features, query_flow = self.get_feat(query_images, with_relation=True)
+        else:
+            support_features = self.get_feat(support_images)
+            query_features = self.get_feat(query_images)
         support_labels = inputs['support_labels']
         unique_labels = torch.unique(support_labels)
 
@@ -1293,4 +1330,16 @@ class ViT_CLIP(nn.Module):
             )
 
         return_dict = {'logits': logits, 'class_logits': class_logits}
+        if use_relation:
+            relation = self.relation_head(support_flow, query_flow, support_labels)
+            return_dict["relation_logits"] = relation
+            if self.relation_train_only:
+                # Auxiliary CE owns this path. Neither residual term enters main logits.
+                return return_dict
+            gate = self.relation_alpha.sigmoid()
+            return_dict["logits"] = logits + gate * (relation - base_logits.detach())
+            if not self.training and inputs.get("state_diagnostics", False):
+                shuffled = self.relation_head(support_flow, query_flow, support_labels, shuffle=True)
+                return_dict["off_logits"] = logits
+                return_dict["shuffled_logits"] = logits + gate * (shuffled - base_logits.detach())
         return return_dict

@@ -77,7 +77,7 @@ class Split_few_shot():
 class Few_shot(BaseVideoDataset):
     def __init__(self, cfg, split):
         super(Few_shot, self).__init__(cfg, split)
-        if self.split == "test" and self.cfg.PRETRAIN.ENABLE == False:
+        if self.split in ("val", "test") and not self.cfg.PRETRAIN.ENABLE:
             self._pre_transformation_config_required = True
         self.split_dataset = split
         self._corrupted_videos = set()
@@ -92,7 +92,7 @@ class Few_shot(BaseVideoDataset):
         """
 
         name = "{}_few_shot.txt".format(
-            "train" if self.split == "train" else "test",
+            "test" if self.split == "submission" else self.split,
         )
         logger.info("Reading video list from file: {}".format(name))
         return name
@@ -194,6 +194,9 @@ class Few_shot(BaseVideoDataset):
                 episode_seed = int(getattr(self.cfg, "RANDOM_SEED", 0))
                 episode_seed += int(getattr(self.cfg.TEST, "EPISODE_SEED", 0))
                 episode_rng = random.Random(episode_seed + index)
+                # Keep frame choices fixed across workers and validation epochs.
+                if hasattr(self.cfg.TEST, "FRAME_SEED"):
+                    self._frame_rng = random.Random(int(self.cfg.TEST.FRAME_SEED) + index)
             batch_classes = episode_rng.sample(classes, self.cfg.TRAIN.WAY)
             if self.split != "train" and hasattr(self.cfg.TRAIN, "WAT_TEST"):
                 batch_classes = episode_rng.sample(classes, self.cfg.TRAIN.WAT_TEST)
@@ -394,10 +397,10 @@ class Few_shot(BaseVideoDataset):
                 "path": video_path,
             }
             # skip known-corrupted videos silently
+            index = vid_id
             if video_path in self._corrupted_videos:
                 dummy = torch.zeros(self.cfg.DATA.NUM_INPUT_FRAMES, 3, self.cfg.DATA.TRAIN_CROP_SIZE, self.cfg.DATA.TEST_CROP_SIZE)
                 return dummy, index
-            index = vid_id
             # local files: retrying won't help a corrupted file; OSS files: retry for transient network errors
             is_oss = sample_info["path"][:3] == "oss"
             retries = (5 if self.split == "train" else 10) if is_oss else 1
@@ -474,10 +477,10 @@ class Few_shot(BaseVideoDataset):
                 "path": video_path,
             }
             # skip known-corrupted videos silently
+            index = vid_id
             if video_path in self._corrupted_videos:
                 dummy = torch.zeros(self.cfg.DATA.NUM_INPUT_FRAMES, 3, self.cfg.DATA.TRAIN_CROP_SIZE, self.cfg.DATA.TEST_CROP_SIZE)
                 return dummy, index
-            index = vid_id
             # local files: retrying won't help a corrupted file; OSS files: retry for transient network errors
             is_oss = sample_info["path"][:3] == "oss"
             retries = (5 if self.split == "train" else 10) if is_oss else 1

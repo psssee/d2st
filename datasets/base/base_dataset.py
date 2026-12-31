@@ -707,6 +707,9 @@ class BaseVideoDataset(torch.utils.data.Dataset):
 
     # def _interval_based_sampling(self, vid_length, clip_idx, num_clips, num_frames, interval):
     def _interval_based_sampling(self, vid_length, vid_fps, clip_idx, num_clips, num_frames, interval):
+        if 0 < vid_length < num_frames and getattr(self.cfg.DATA, "REPEAT_SHORT_CLIPS", False):
+            return torch.linspace(0, vid_length - 1, num_frames).round().long().tolist()
+        rng = getattr(self, "_frame_rng", random)
         if num_frames == 1:
             index = [random.randint(0, vid_length - 1)]
         else:
@@ -716,12 +719,12 @@ class BaseVideoDataset(torch.utils.data.Dataset):
             elif hasattr(self.cfg.DATA, "SAMPLING_RATE_TEST") and self.cfg.DATA.SAMPLING_RATE_TEST > 40:
                 interval = vid_length // num_frames
                 clip_length = vid_length // num_frames * num_frames
-                index = [random.randint(ind * interval, ind * interval + interval - 1) for ind in range(num_frames)]
+                index = [rng.randint(ind * interval, ind * interval + interval - 1) for ind in range(num_frames)]
                 return index
             elif self.cfg.DATA.SAMPLING_RATE > 40:  # SAMPLING_RATE_TEST
                 interval = vid_length // num_frames
                 clip_length = vid_length // num_frames * num_frames
-                index = [random.randint(ind * interval, ind * interval + interval - 1) for ind in range(num_frames)]
+                index = [rng.randint(ind * interval, ind * interval + interval - 1) for ind in range(num_frames)]
                 return index
             else:
                 # transform FPS

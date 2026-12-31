@@ -1422,3 +1422,15 @@ Preparation checks (no training run). All three full configs parsed through Conf
 
 - CPU checks passed in d2st, including disjoint video IDs (67013 train, 1926 val, 2857 test), repeatability for a sampled val and test episode and nonzero short clips from each split. A toy loop checked post-update selection and earliest tie handling. Random weights and synthetic episode features checked gradients, both shot paths, optimizer and diagnostic TSVs. No GPU memory or accuracy claim.
 - From the repository root use bash scripts/run_l3_comparison.sh C --check for CPU preflight, or substitute D/B. Future GPU 0 invocation in a dedicated d2st window, one group at a time, is bash scripts/run_l3_comparison.sh C (D and B use the corresponding letter). Busy GPU or existing output causes immediate exit. Each invokes CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 python -u runs/run.py --cfg with the full path in the table. No queue started.
+
+## 2026-12-31 — 3060 SSv2-Full frozen CLIP comparisons
+
+Branch codex/3060-ssv2-frozen-comparisons. Verified base 4179edae8b906ef691e6b1dba82ad65fc815c99e, records 6bd18b17dfac5ead51b245129af272fdb3fdc593 carried by d3fa34e and 8d80e77. Existing learned frame selectors, dual and L3 matchers confound adaptation and distance. Compare ordered, unordered and mean matching with one fixed encoder and identical episodes. Hypothesis only, order may help for reversed actions. Checked fetched branches, configs, model code, logs and ledger including 5675f15 and 6bd18b1. No D2ST improvement or paper reproduction claimed.
+
+| ID | Method | Full config | Output directory | Status |
+|---|---|---|---|---|
+| F01 | CLIP + squared Euclidean prototype | comparisons/ssv2.yaml | output/3060_ssv2_frozen_v1/proto | unresolved |
+| F02 | CLIP + bidirectional OTAM | comparisons/ssv2.yaml | output/3060_ssv2_frozen_v1/otam | unresolved |
+| F03 | CLIP + Bi-MHM | comparisons/ssv2.yaml | output/3060_ssv2_frozen_v1/bimhm | unresolved |
+
+Files comparisons/{ssv2.yaml,extract.py,evaluate.py,run.sh}, docs/comparison_sources.md. Shared all-frame cache, no updates or training tasks, no selected checkpoint or legacy validation route. One held-out validation pass at 1 shot and final test at 1 and 5 shots, each 10000 episodes, 5 classes, one query/class. Seed 18 plus episode offset 2026 and frame seed 20261211 plus index per 6bd18b1. Repeated short clips. No zero replacements. Only within-suite comparisons. Full sources and implementation boundaries in docs/comparison_sources.md.

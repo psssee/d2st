@@ -1,0 +1,2 @@
+{"split": "val", "shot": 1, "episodes": 10000, "correct": 17360, "queries": 50000, "top1": 34.72, "frame_ids_sha256": "4b5ef382b6c7f0af1da3476193cc0bf64ccd46344256648f6cb4d2a2f9d45710"}
+COMPLETE

@@ -1,0 +1,3 @@
+{"split": "test", "shot": 1, "episodes": 10000, "correct": 14968, "queries": 50000, "top1": 29.936, "frame_ids_sha256": "8e943181871d9272e7394a4beb6d8276464daa96c95d1e2339e25dfebcbad31a"}
+{"split": "test", "shot": 5, "episodes": 10000, "correct": 21138, "queries": 50000, "top1": 42.276, "frame_ids_sha256": "178043bc0acc131c3d412e87b78b8a4c5d47c471621e6b36caa8ae31855f4647"}
+COMPLETE

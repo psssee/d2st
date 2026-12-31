@@ -1448,3 +1448,15 @@ F01–F03 v2 at 148bca7 interrupted at the 86 C guard after 400/1926 validation 
 
 F01–F03 v3, ee1574f. Extraction complete, val 1926 clips / 91502 frames, test 2857 clips / 136385 frames. The 86 C automatic guard stopped GPU scoring before a validation score was written. No completed v3 test, unresolved. GPU processes for this run exited. Do not use the partial v3 predictions.
 F01–F03 v4 CPU scoring from the two complete v3 caches only. Hashes in comparisons/ssv2_cpu.yaml. No training, checkpoint, score, partial trajectories or predictions reused. All methods in one new process, same episodic and frame protocol, FP32 matching on CPU. Script comparisons/score_cpu.sh, config comparisons/ssv2_cpu.yaml, output/3060_ssv2_frozen_v4_cpu/{proto,otam,bimhm}. Sampler matched 200 episodes per condition including labels and global frame indices against the reference sampler. Added comparisons/check_sampler.py, device selection to evaluate.py and cache verification. Status unresolved.
+
+### 2026-12-31 — F01 / F02 / F03 completed and audited
+
+Frozen SSv2-Full extraction ee1574f2a32fbe37b6e92f644360c17efe1a3ff6, final CPU scorer 8c014c8f9b6c0ebc4ff7f87fcb643910f6b2aa96. Exact command bash comparisons/score_cpu.sh comparisons/ssv2_cpu.yaml, cache from bash comparisons/run.sh comparisons/ssv2_cooled.yaml. Final outputs under output/3060_ssv2_frozen_v4_cpu. Separate validation and test lists, 10000 episodes per condition, no training or checkpoint selection. Correct counts out of 50000 per column with top-1 percent.
+
+| Method / subdirectory | Val 1 | Test 1 | Test 5 | Status |
+|---|---|---|---|---|
+| F01 proto | 17081 (34.162) | 14563 (29.126) | 20987 (41.974) | complete, reference |
+| F02 otam | 17360 (34.720) | 14922 (29.844) | 21341 (42.682) | complete |
+| F03 bimhm | 17498 (34.996) | 14968 (29.936) | 21138 (42.276) | complete |
+
+Verdict mixed. Both frame matchers outscored mean prototypes in this single run. Bi-MHM led OTAM by 46 correct answers at 1 shot and trailed by 203 at 5 shots. No claim about the full trained methods or stability. All six method logs ended COMPLETE. audit.log verifies every prediction count, class sampling, identical frame-index hashes across methods and disjoint split IDs. sampler.log checks 600 episodes against the archived loader. Each prediction TSV has 30000 data rows. No duplicate runs or non-finite scores in v4. V1–v3 interruptions retained separately. Consult docs/comparison_sources.md before quoting.

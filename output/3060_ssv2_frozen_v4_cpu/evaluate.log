@@ -1,0 +1,10 @@
+proto {'split': 'val', 'shot': 1, 'episodes': 10000, 'correct': 17081, 'queries': 50000, 'top1': 34.162, 'frame_ids_sha256': '4b5ef382b6c7f0af1da3476193cc0bf64ccd46344256648f6cb4d2a2f9d45710'}
+otam {'split': 'val', 'shot': 1, 'episodes': 10000, 'correct': 17360, 'queries': 50000, 'top1': 34.72, 'frame_ids_sha256': '4b5ef382b6c7f0af1da3476193cc0bf64ccd46344256648f6cb4d2a2f9d45710'}
+bimhm {'split': 'val', 'shot': 1, 'episodes': 10000, 'correct': 17498, 'queries': 50000, 'top1': 34.996, 'frame_ids_sha256': '4b5ef382b6c7f0af1da3476193cc0bf64ccd46344256648f6cb4d2a2f9d45710'}
+proto {'split': 'test', 'shot': 1, 'episodes': 10000, 'correct': 14563, 'queries': 50000, 'top1': 29.126, 'frame_ids_sha256': '8e943181871d9272e7394a4beb6d8276464daa96c95d1e2339e25dfebcbad31a'}
+otam {'split': 'test', 'shot': 1, 'episodes': 10000, 'correct': 14922, 'queries': 50000, 'top1': 29.844, 'frame_ids_sha256': '8e943181871d9272e7394a4beb6d8276464daa96c95d1e2339e25dfebcbad31a'}
+bimhm {'split': 'test', 'shot': 1, 'episodes': 10000, 'correct': 14968, 'queries': 50000, 'top1': 29.936, 'frame_ids_sha256': '8e943181871d9272e7394a4beb6d8276464daa96c95d1e2339e25dfebcbad31a'}
+proto {'split': 'test', 'shot': 5, 'episodes': 10000, 'correct': 20987, 'queries': 50000, 'top1': 41.974, 'frame_ids_sha256': '178043bc0acc131c3d412e87b78b8a4c5d47c471621e6b36caa8ae31855f4647'}
+otam {'split': 'test', 'shot': 5, 'episodes': 10000, 'correct': 21341, 'queries': 50000, 'top1': 42.682, 'frame_ids_sha256': '178043bc0acc131c3d412e87b78b8a4c5d47c471621e6b36caa8ae31855f4647'}
+bimhm {'split': 'test', 'shot': 5, 'episodes': 10000, 'correct': 21138, 'queries': 50000, 'top1': 42.276, 'frame_ids_sha256': '178043bc0acc131c3d412e87b78b8a4c5d47c471621e6b36caa8ae31855f4647'}
+COMPLETE all comparisons

@@ -1443,3 +1443,8 @@ F01–F03 v2, fresh output output/3060_ssv2_frozen_v2/{proto,otam,bimhm}, comple
 ### 2026-12-31 — GPU 0 duty cycle
 
 F01–F03 v2 at 148bca7 interrupted at the 86 C guard after 400/1926 validation clips logged. No scores, unresolved. Logs and complete YAML preserved. F01–F03 v3 fresh run, same protocol, comparisons/ssv2_cooled.yaml, output/3060_ssv2_frozen_v3/{proto,otam,bimhm}. Pause GPU 0 workload at 79 C, continue at or below 72 C, abort at 86 C or sensor failure. Periodic feature shards, no v1/v2 reuse. Command bash comparisons/run.sh comparisons/ssv2_cooled.yaml. Status unresolved.
+
+### 2026-12-31 — completed cache and separate CPU scoring
+
+F01–F03 v3, ee1574f. Extraction complete, val 1926 clips / 91502 frames, test 2857 clips / 136385 frames. The 86 C automatic guard stopped GPU scoring before a validation score was written. No completed v3 test, unresolved. GPU processes for this run exited. Do not use the partial v3 predictions.
+F01–F03 v4 CPU scoring from the two complete v3 caches only. Hashes in comparisons/ssv2_cpu.yaml. No training, checkpoint, score, partial trajectories or predictions reused. All methods in one new process, same episodic and frame protocol, FP32 matching on CPU. Script comparisons/score_cpu.sh, config comparisons/ssv2_cpu.yaml, output/3060_ssv2_frozen_v4_cpu/{proto,otam,bimhm}. Sampler matched 200 episodes per condition including labels and global frame indices against the reference sampler. Added comparisons/check_sampler.py, device selection to evaluate.py and cache verification. Status unresolved.

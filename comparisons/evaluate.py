@@ -79,7 +79,7 @@ def evaluate(cfg, split, files, predictions):
         offset += len(z)
         vectors.append(z)
     assert not feature_map
-    bank = torch.cat(vectors).cuda().float()
+    bank = torch.cat(vectors).to(cfg.get('DEVICE','cuda')).float()
     total = cfg['TRAIN']['NUM_TEST_TASKS']
     batch = cfg['TEST']['EPISODE_BATCH']
     way = cfg['TRAIN']['WAY']
@@ -93,7 +93,7 @@ def evaluate(cfg, split, files, predictions):
             idx = torch.tensor(ids)
             digest.update(idx.numpy().tobytes())
             target = torch.tensor(labels)
-            scores = distances(bank[idx.cuda()], cfg['MODEL']['OTAM_LAMBDA'])
+            scores = distances(bank[idx.to(bank.device)], cfg['MODEL']['OTAM_LAMBDA'])
             for name, score in scores.items():
                 assert torch.isfinite(score).all()
                 pred = target.gather(1, score.argmin(-1).cpu())

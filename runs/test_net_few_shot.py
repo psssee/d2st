@@ -38,6 +38,10 @@ def test_epoch(val_loader, model, val_meter, cur_epoch, cfg):
     val_meter.iter_tic()
     top1_per_class = {}
     num_per_class = {}
+    diagnostic = None
+    if getattr(cfg.TEST, "STATE_DIAGNOSTICS", False):
+        from runs.state_diagnostics import StateDiagnostics
+        diagnostic = StateDiagnostics()
 
     for cur_iter, task_dict in enumerate(val_loader):
         if cur_iter >= cfg.TRAIN.NUM_TEST_TASKS:
@@ -47,7 +51,11 @@ def test_epoch(val_loader, model, val_meter, cur_epoch, cfg):
             for k in task_dict.keys():
                 task_dict[k] = task_dict[k].cuda(non_blocking=True)
 
+        if diagnostic is not None:
+            task_dict["state_diagnostics"] = True
         model_dict = model(task_dict)
+        if diagnostic is not None:
+            diagnostic.add(cur_iter, task_dict, model_dict)
         target_logits = model_dict['logits']
         loss = F.cross_entropy(
             model_dict["logits"], task_dict["target_labels"].long()
@@ -90,6 +98,8 @@ def test_epoch(val_loader, model, val_meter, cur_epoch, cfg):
         # top1_per_class[perclass] = num_per_class[perclass]
         logger.info("class: {}, acc: {}".format(perclass, top1_per_class[perclass] / num_per_class[perclass]))
 
+    if diagnostic is not None:
+        diagnostic.save(cfg.OUTPUT_DIR, cfg.SUPPORT_SHOT)
     val_meter.reset()
 
 

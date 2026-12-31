@@ -79,6 +79,14 @@ def _log_fusion_state(model):
             )
 
 
+def _relation_objective(loss, outputs, task, weight):
+    """Supervise episode-local class scores before the fusion gate."""
+    if weight == 0:
+        return loss, None
+    ce = F.cross_entropy(outputs["relation_logits"], task["target_labels"].long())
+    return loss + weight * ce, ce
+
+
 def train_epoch(train_loader, model, optimizer, train_meter, cur_epoch, cfg, val_meter, val_loader):
     # Enable train mode.
     model.train()
@@ -89,6 +97,10 @@ def train_epoch(train_loader, model, optimizer, train_meter, cur_epoch, cfg, val
     logger.info(f"Norm training: {norm_train}")
     train_meter.iter_tic()
 
+    aux_weight = float(getattr(getattr(cfg, "L3_RELATION", None), "AUX_CE_WEIGHT", 0.0))
+    if not math.isfinite(aux_weight) or aux_weight < 0:
+        raise ValueError("AUX_CE_WEIGHT must be finite and nonnegative")
+    aux_totals = None
     best_val_acc = float("-inf")
     bad_eval_count = 0
     early_stop_cfg = getattr(cfg.TRAIN, "EARLY_STOP", None)
@@ -197,6 +209,26 @@ def train_epoch(train_loader, model, optimizer, train_meter, cur_epoch, cfg, val
                 model_dict["logits"], task_dict["target_labels"].long()
             )
 
+        loss, relation_ce = _relation_objective(loss, model_dict, task_dict, aux_weight)
+        if relation_ce is not None:
+            if not torch.isfinite(loss):
+                raise FloatingPointError("Nonfinite total loss at task {}".format(cur_iter + 1))
+            with torch.no_grad():
+                targets = task_dict["target_labels"].long()
+                predictions = model_dict["relation_logits"].argmax(dim=-1)
+                accuracy = predictions.eq(targets).float().mean()
+                values = torch.stack((relation_ce.detach(), accuracy))
+                aux_totals = values if aux_totals is None else aux_totals + values
+                if (cur_iter + 1) % cfg.LOG_PERIOD == 0:
+                    mean_ce, mean_acc = (aux_totals / cfg.LOG_PERIOD).tolist()
+                    logger.info("Relation-only train task=%d mean_ce=%.6f top1_pct=%.3f",
+                                cur_iter + 1, mean_ce, 100 * mean_acc)
+                    aux_totals = None
+                if (cur_iter + 1) in (4, 20, 100):
+                    logger.info("Relation auxiliary task=%d weight=%.4f raw_ce=%.6f added=%.6f",
+                                cur_iter + 1, aux_weight, relation_ce.item(),
+                                aux_weight * relation_ce.item())
+
         # check Nan Loss.
         if math.isnan(loss):
             loss.backward(retain_graph=False)
@@ -206,7 +238,21 @@ def train_epoch(train_loader, model, optimizer, train_meter, cur_epoch, cfg, val
 
         # optimize
         if ((cur_iter + 1) % cfg.TRAIN.BATCH_SIZE_PER_TASK == 0):
+            inspect_relation = (cur_iter + 1) in (4, 20, 100) and getattr(
+                getattr(cfg, "L3_RELATION", None), "ENABLE", False
+            )
+            if inspect_relation:
+                params = dict(model.named_parameters())
+                gate = next(p for n, p in params.items() if n.endswith("relation_alpha"))
+                enc = next(p for n, p in params.items() if n.endswith("relation_head.encoder.0.weight"))
+                before = gate.detach().item()
+                grad_norm = enc.grad.detach().norm().item()
+                if not math.isfinite(grad_norm) or not torch.isfinite(gate.grad).all():
+                    raise FloatingPointError("Nonfinite relation gradient")
             optimizer.step()
+            if inspect_relation:
+                logger.info("Relation update task=%d loss=%.6f encoder_grad=%.8g alpha=%.8f->%.8f",
+                            cur_iter + 1, loss.item(), grad_norm, before, gate.item())
             optimizer.zero_grad()
 
         # Compute the errors.
@@ -237,6 +283,8 @@ def eval_epoch(val_loader, model, val_meter, cur_epoch, cfg):
     model.eval()
     val_meter.iter_tic()
 
+    relation_correct = 0
+    relation_seen = 0
     for cur_iter, task_dict in enumerate(val_loader):
         if cur_iter >= cfg.TRAIN.NUM_TEST_TASKS:
             break
@@ -249,6 +297,10 @@ def eval_epoch(val_loader, model, val_meter, cur_epoch, cfg):
         model_dict = model(task_dict)
 
         target_logits = model_dict['logits']
+        if "relation_logits" in model_dict:
+            truth = task_dict["target_labels"].long()
+            relation_correct += model_dict["relation_logits"].argmax(-1).eq(truth).sum().item()
+            relation_seen += truth.numel()
         loss = F.cross_entropy(
             model_dict["logits"], task_dict["target_labels"].long()
         )
@@ -273,10 +325,42 @@ def eval_epoch(val_loader, model, val_meter, cur_epoch, cfg):
         val_meter.iter_tic()
 
     # Log epoch stats.
+    if relation_seen:
+        logger.info("Relation-only selection %d/%d top1_pct=%.3f",
+                    relation_correct, relation_seen, 100.0 * relation_correct / relation_seen)
     val_acc = 100.0 - val_meter.num_top1_mis / val_meter.num_samples
     val_meter.log_epoch_stats(cur_epoch)
     val_meter.reset()
     return val_acc
+
+
+def _freeze_backbone(model, optimizer):
+    # Keep the pretrained CLIP backbone frozen while training D2ST extensions.
+    trainable_markers = (
+        'class_embedding',
+        'temporal_embedding',
+        'Adapter',
+        'ln_post',
+        'classification_layer',
+        'focus_branch',
+        'focus_alpha',
+        'task_matcher',
+        'task_match_alpha',
+        'proto_calibrator',
+        'proto_calib_alpha',
+        'multi_velocity_matcher',
+        'multi_velocity_alpha',
+        'relation_alpha', 'relation_head',
+        'class_conditioned_cross_attention',
+        'class_conditioned_cross_attention_alpha',
+    )
+    for name, param in model.named_parameters():
+        if not any(marker in name for marker in trainable_markers):
+            param.requires_grad = False
+        if name.endswith("relation_alpha") or 'relation_head.' in name:
+            included = any(param is p for group in optimizer.param_groups for p in group["params"])
+            if not param.requires_grad or not included:
+                raise RuntimeError("Relation head and gate must be trainable and in the optimizer")
 
 
 def train_few_shot(cfg):
@@ -334,27 +418,7 @@ def train_few_shot(cfg):
     cur_epoch = 0
     shuffle_dataset(train_loader, cur_epoch)
 
-    # Keep the pretrained CLIP backbone frozen while training D2ST extensions.
-    trainable_markers = (
-        'class_embedding',
-        'temporal_embedding',
-        'Adapter',
-        'ln_post',
-        'classification_layer',
-        'focus_branch',
-        'focus_alpha',
-        'task_matcher',
-        'task_match_alpha',
-        'proto_calibrator',
-        'proto_calib_alpha',
-        'multi_velocity_matcher',
-        'multi_velocity_alpha',
-        'class_conditioned_cross_attention',
-        'class_conditioned_cross_attention_alpha',
-    )
-    for name, param in model.named_parameters():
-        if not any(marker in name for marker in trainable_markers):
-            param.requires_grad = False
+    _freeze_backbone(model, optimizer)
 
     if du.is_master_proc() and cfg.LOG_MODEL_INFO:
         for name, param in model.named_parameters():

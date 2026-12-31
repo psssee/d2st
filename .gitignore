@@ -2,3 +2,6 @@ __pycache__/
 output/**/checkpoints/
 output/**/**.pth
 data/
+/output/3060_*/*.pt
+/output/3060_*/*.tmp
+/output/3060_*/*/predictions.tsv

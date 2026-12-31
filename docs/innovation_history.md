@@ -1434,3 +1434,8 @@ Branch codex/3060-ssv2-frozen-comparisons. Verified base 4179edae8b906ef691e6b1d
 | F03 | CLIP + Bi-MHM | comparisons/ssv2.yaml | output/3060_ssv2_frozen_v1/bimhm | unresolved |
 
 Files comparisons/{ssv2.yaml,extract.py,evaluate.py,run.sh}, docs/comparison_sources.md. Shared all-frame cache, no updates or training tasks, no selected checkpoint or legacy validation route. One held-out validation pass at 1 shot and final test at 1 and 5 shots, each 10000 episodes, 5 classes, one query/class. Seed 18 plus episode offset 2026 and frame seed 20261211 plus index per 6bd18b1. Repeated short clips. No zero replacements. Only within-suite comparisons. Full sources and implementation boundaries in docs/comparison_sources.md.
+
+### 2026-12-31 — extraction interruption and fresh GPU 0 run
+
+F01–F03 v1 unresolved. At f5c40cd, CUDA_VISIBLE_DEVICES=1 OMP_NUM_THREADS=2 python -u comparisons/extract.py comparisons/ssv2.yaml. Interrupted during validation feature extraction, last progress 900/1926. Driver reported GPU 1 at 96 C, fan 0%, software thermal slowdown active, maximum operating temperature 93 C. No complete cache, validation or test result. No resumption. Original log retained. Avoid GPU 1 pending cooling checks. A synthetic scorer test caught a missing return before evaluation, fixed and passed both shots.
+F01–F03 v2, fresh output output/3060_ssv2_frozen_v2/{proto,otam,bimhm}, complete config comparisons/ssv2_gpu0.yaml, same protocol as above. Run bash comparisons/run.sh comparisons/ssv2_gpu0.yaml on GPU 0 with a temperature guard. Status unresolved.

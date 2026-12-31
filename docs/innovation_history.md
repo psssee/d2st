@@ -1439,3 +1439,7 @@ Files comparisons/{ssv2.yaml,extract.py,evaluate.py,run.sh}, docs/comparison_sou
 
 F01–F03 v1 unresolved. At f5c40cd, CUDA_VISIBLE_DEVICES=1 OMP_NUM_THREADS=2 python -u comparisons/extract.py comparisons/ssv2.yaml. Interrupted during validation feature extraction, last progress 900/1926. Driver reported GPU 1 at 96 C, fan 0%, software thermal slowdown active, maximum operating temperature 93 C. No complete cache, validation or test result. No resumption. Original log retained. Avoid GPU 1 pending cooling checks. A synthetic scorer test caught a missing return before evaluation, fixed and passed both shots.
 F01–F03 v2, fresh output output/3060_ssv2_frozen_v2/{proto,otam,bimhm}, complete config comparisons/ssv2_gpu0.yaml, same protocol as above. Run bash comparisons/run.sh comparisons/ssv2_gpu0.yaml on GPU 0 with a temperature guard. Status unresolved.
+
+### 2026-12-31 — GPU 0 duty cycle
+
+F01–F03 v2 at 148bca7 interrupted at the 86 C guard after 400/1926 validation clips logged. No scores, unresolved. Logs and complete YAML preserved. F01–F03 v3 fresh run, same protocol, comparisons/ssv2_cooled.yaml, output/3060_ssv2_frozen_v3/{proto,otam,bimhm}. Pause GPU 0 workload at 79 C, continue at or below 72 C, abort at 86 C or sensor failure. Periodic feature shards, no v1/v2 reuse. Command bash comparisons/run.sh comparisons/ssv2_cooled.yaml. Status unresolved.

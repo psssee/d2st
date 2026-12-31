@@ -44,7 +44,7 @@ def main(cfg):
     for split in ('val','test'):
         dataset = Clips(data, split)
         clips = torch.utils.data.DataLoader(dataset, batch_size=None, num_workers=data['WORKERS'], pin_memory=True)
-        cache = {}
+        cache, shard = {}, {}
         for i, (name, frames) in enumerate(clips, 1):
             features = []
             for part in frames.split(data['FRAME_BATCH']):
@@ -54,7 +54,10 @@ def main(cfg):
                 features.append(net.encode_image((x-mean)/std).cpu())
             z = torch.cat(features)
             assert torch.isfinite(z).all() and z.shape == (len(frames),512), name
-            cache[name] = z
+            cache[name] = shard[name] = z
+            if i % 250 == 0 or i == len(dataset):
+                torch.save(shard, out / f'{split}_{i:05d}.pt')
+                shard = {}
             if i == 1 or i % 100 == 0 or i == len(dataset):
                 print(split, i, '/', len(dataset), 'peak MiB', torch.cuda.max_memory_allocated()//2**20)
         assert len(cache) == len(dataset)

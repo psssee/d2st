@@ -15,21 +15,29 @@ mkdir "$root"
 git rev-parse HEAD > "$root/revision.txt"
 cp "$cfg" "$root/config.yaml"
 run_guarded() {
-    local stage=$1 pid temp
+    local stage=$1 pid temp paused=0
     python -u "comparisons/$stage.py" "$cfg" > "$root/$stage.log" 2>&1 &
     pid=$!
-    trap 'kill -TERM "$pid" 2>/dev/null || true' EXIT
+    trap 'kill -CONT "$pid" 2>/dev/null || true; kill -TERM "$pid" 2>/dev/null || true' EXIT
     while kill -0 "$pid" 2>/dev/null; do
         temp=$(timeout 5 nvidia-smi -i 0 --query-gpu=temperature.gpu --format=csv,noheader,nounits) || temp=unknown
         echo "$(date -Is) $stage $temp" >> "$root/temperature.log"
         if [[ ! $temp =~ ^[0-9]+$ ]] || (( temp >= 86 )); then
             echo "STOP GPU0 temperature $temp" >> "$root/temperature.log"
+            kill -CONT "$pid" || true
             kill -TERM "$pid" || true
             wait "$pid" || true
             trap - EXIT
             exit 1
         fi
-        sleep 3
+        if (( temp >= 79 && !paused )); then
+            kill -STOP "$pid" || true
+            paused=1
+        elif (( temp <= 72 && paused )); then
+            kill -CONT "$pid" || true
+            paused=0
+        fi
+        sleep 1
     done
     trap - EXIT
     wait "$pid"

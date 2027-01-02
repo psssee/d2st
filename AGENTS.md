@@ -53,3 +53,13 @@ experiment.
 - Update docs/innovation_history.md with raw validation/test metrics,
   protocol, run status, and a positive, negative, mixed, or unresolved verdict.
 - Keep results and claims limited to completed matching logs.
+
+
+## Shared comparison-results directory
+
+Comparison code lives in /mnt/data/yanyi2025/lrc/code/D2ST-comparisons.
+Every comparison result, run config, log, prediction table and provenance
+record goes under /mnt/data/yanyi2025/lrc/code/comparison_results/, outside
+this and all model-specific directories. See comparisons/README.md and the
+shared comparison_results/README.md. New runs use a unique dated subdirectory
+and are rejected if the destination already exists.

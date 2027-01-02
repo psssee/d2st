@@ -9,6 +9,7 @@ from pathlib import Path
 import hashlib,sys,yaml,shutil
 cfg=yaml.safe_load(Path(sys.argv[1]).read_text())
 root=Path(cfg['OUTPUT_DIR'])
+assert str(root).startswith('/mnt/data/yanyi2025/lrc/code/comparison_results/')
 source=Path(cfg['CACHE']['DIR'])
 original=yaml.safe_load((source/'config.yaml').read_text())
 assert cfg['DEVICE']=='cpu' and not root.exists()

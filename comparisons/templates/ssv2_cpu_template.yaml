@@ -37,6 +37,6 @@ MODEL:
 OUTPUT_DIR: /mnt/data/yanyi2025/lrc/code/comparison_results/YYYY-MM-DD_experiment/run_01
 DEVICE: cpu
 CACHE:
-  DIR: output/3060_ssv2_frozen_v3
+  DIR: /mnt/data/yanyi2025/lrc/code/comparison_results/YYYY-MM-DD_experiment/features_run
   val: 77617eb52cbd5ebf064308b2e8b67881a722f018a318cac051385b4b3a8d980a
   test: 50900d020cd1ac69c489f5ebf63f767a66c8e99e03577ab0bfccdccc5750dbce
